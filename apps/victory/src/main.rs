@@ -773,6 +773,19 @@ fn main() -> Result<()> {
             console,
             title_args,
         } => {
+            // Windows 10: Microsoft's newer Direct3D 12 runtime beside this program, as `play`
+            // fetches it, before anything loads Direct3D 12. The LinkoArts launcher and
+            // play.ps1 start the game through `run`, and on Windows 10 every start ended
+            // with exit code 3 (shader model 6.5; 2026-12-02, an RTX 5060 on 22H2, which ran
+            // after `get-d3d12`). Asked for nothing: the player started the game.
+            // `VICTORY_GET_D3D12=0` leaves it out; Windows 11 is not looked at.
+            #[cfg(windows)]
+            if execute
+                && windows_build().is_some_and(|build| build < 22000)
+                && std::env::var_os("VICTORY_GET_D3D12").is_none_or(|v| v != "0")
+            {
+                play::check_shader_model_asking(false)?;
+            }
             victory_hle::runtime::set_title_args(title_args);
             // MFG Unlocker named by the script launcher (`play-nvidia.ps1 -ForceMfg` sets
             // VICTORY_MFG_UNLOCKER_DLL), loaded as `play` loads it: before the device and Streamline.
