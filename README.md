@@ -3,10 +3,10 @@
 **English** · [Русский](README.ru.md)
 
 **A build of VIctory-NVIDIA tuned and measured for NVIDIA cards with 8 GB of video memory.**
-Test build 0.16 · 2026-12-02 · on VIctory-NVIDIA v2026.11.30.03, with GTA V's keyboard layout by default and six changes from VIctory-Turing; measured on an RTX 4060 8 GB + Ryzen 5 7500F, 32 GB: 24-25 frames a second at the dock
+Test build 0.17 · 2026-12-02 · starts on Windows 10 (the runner fetches Microsoft's newer Direct3D 12 there); otherwise 0.16: on VIctory-NVIDIA v2026.11.30.03, with GTA V's keyboard layout by default and six changes from VIctory-Turing; measured on an RTX 4060 8 GB + Ryzen 5 7500F, 32 GB: 24-25 frames a second at the dock
 
 ![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
-![build](https://img.shields.io/badge/build-0.16%20test-orange)
+![build](https://img.shields.io/badge/build-0.17%20test-orange)
 ![gpu](https://img.shields.io/badge/GPU-NVIDIA%20RTX%208%20GB-76b900)
 ![os](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)
 
@@ -57,7 +57,7 @@ with frame generation 31-33 on screen.
 | 0.9 | 22.4-23.3 | 16.5-17.7 |
 | **0.10**, **0.11** | **23.7-24.9** | 16.3-17.8 |
 | 0.12 (VIctory-NVIDIA v2026.11.29.05) | 23.4 (one run, 1 Dec) | 18.7 |
-| **0.14**, **0.15**, **0.16** (v2026.11.30.03) | **24.2-24.8** | see below |
+| **0.14**, **0.15**, **0.16**, **0.17** (v2026.11.30.03) | **24.2-24.8** | see below |
 
 0.11 is 0.10 with one known crash taken away (a damaged entry in the runner's own lists is left out
 and written to the log instead of being used); the frame rate is the same.
@@ -127,7 +127,7 @@ branch by GitHub Actions.
 
 ## Quick start
 
-You need: Windows 10/11 x64, an NVIDIA RTX card with 8 GB and a current driver, a CPU with AVX2,
+You need: Windows 10/11 x64 (on Windows 10 the runner fetches Microsoft's Direct3D 12, about 22 MB, at the first start), an NVIDIA RTX card with 8 GB and a current driver, a CPU with AVX2,
 32 GB of RAM, the game on an SSD (the folder with `Game\game_scarlett_master.exe`).
 
 1. Download `LinkoArts-build.zip` from [Releases](../../releases) and unpack **all of it** into

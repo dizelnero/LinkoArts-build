@@ -2,7 +2,11 @@
 
 [Русская инструкция](КАК%20ЗАПУСТИТЬ.txt) · [Полное руководство (русский)](README.md)
 
-Test build 0.16 for NVIDIA cards with 8 GB of video memory. **0.16 is build 0.15 with six changes
+Test build 0.17 for NVIDIA cards with 8 GB of video memory. **0.17 is build 0.16 that starts on
+Windows 10:** there the runner fetches Microsoft's newer Direct3D 12 (about 22 MB from nuget.org)
+at the first start; on Windows 11 it is 0.16, and after 0.16 the shaders need not be prepared again.
+
+**0.16 is build 0.15 with six changes
 from VIctory-Turing** (shaders that read the game's data four words at a time, memory given back
 to Windows while the PC is short of it); at the dock on an RTX 4060 it runs like 0.15, 24.2-24.4
 frames a second against 24.1-24.6. Shaders have to be prepared again: the translator changed. If
@@ -14,7 +18,8 @@ print are in Russian too.
 
 ## What you need
 
-- Windows 10 or 11, 64-bit; 32 GB of RAM; the game on an SSD.
+- Windows 10 or 11, 64-bit; 32 GB of RAM; the game on an SSD. With 16 GB of RAM, a page file of at
+  least 40 GB on an SSD (not tested by us).
 - An NVIDIA RTX card with a current driver (the settings were measured on an RTX 4060 8 GB and a
   Ryzen 5 7500F). Other cards may work but were not tested.
 - The game's folder with the file `Game\game_scarlett_master.exe`.
@@ -35,8 +40,8 @@ print are in Russian too.
 2. **Once**, double-click `Подготовка шейдеров (один раз).cmd` (Prepare shaders, once).
    It takes 2-5 minutes with the processor fully loaded. A normal end is a green line and, above
    it, `25789 shaders in the cache, 196 do not translate` (about two hundred is as it should be).
-   **Do it again after every earlier build, 0.15 too:** 0.16 has another shader translator
-   and a cache folder of its own. The number of shaders in that line may differ.
+   **Do it again after 0.15 and earlier builds:** since 0.16 there is another shader translator
+   and a cache folder of its own. Not after 0.16: 0.17 uses the same cache. The number of shaders in that line may differ.
 
 3. **Once, optional:** `Скачать DLSS (один раз).cmd` (Download DLSS, once) — about 70 MB of
    libraries from NVIDIA's GitHub. With DLSS the game is 4 frames a second faster; it works

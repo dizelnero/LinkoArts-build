@@ -2,13 +2,29 @@
 
 A test build for NVIDIA cards with 8 GB.
 
-> **0.16 is build 0.15 with six changes taken from VIctory-Turing, a fork for small cards.** At
-> the dock it runs like 0.15: measured on one PC (RTX 4060 8 GB, Ryzen 5 7500F, 32 GB) on 2 Dec
-> 2026, Series S profile, DLSS Balanced, 24.2-24.4 frames a second in the usual view against
-> 24.1-24.6 on 0.15 in the same session; single five-second stretches reach 25-27 on both. The
-> changes are for where the card or the PC's memory is the limit, and that was not measured here.
-> **Shaders have to be prepared again**: the translator changed. If it runs worse for you,
-> builds 0.15, 0.14 and 0.12 are on this page too, and their shader caches are left untouched.
+> **0.17 is build 0.16 that starts on Windows 10.** Until now every start on Windows 10, from the
+> launcher or from `Играть.cmd`, ended within a second with exit code 3: Windows 10's own Direct3D 12
+> stops at shader model 6.5, and the translated shaders need 6.6. At its first start on Windows 10,
+> 0.17 fetches Microsoft's newer Direct3D 12 runtime (the D3D12 Agility SDK, about 22 MB from
+> nuget.org) into `runner\D3D12`. Nothing else changed: on Windows 11 it does exactly what 0.16 did,
+> with the same settings and the same shader cache, so **after 0.16 the shaders need not be prepared
+> again**.
+
+### New in 0.17
+
+- **Windows 10 starts the game.** The runner looks at the Windows build before Direct3D 12 is
+  loaded; on Windows 10, where `runner\D3D12\D3D12Core.dll` is missing, it fetches it, as
+  `LinkoArts-VI.exe get-d3d12` does by hand. Found with a player's log on 2 Dec 2026 (RTX 5060,
+  Windows 10 22H2, driver 591.74: "highest shader model here 0x65"); after `get-d3d12` by hand the
+  same PC ran the game. It is fetched again after an update of the build replaces the runner folder.
+- If the download fails (no internet, a blocked site), the start stops and says why; run
+  `LinkoArts-VI.exe get-d3d12` in the `runner` folder by hand, or use Windows 11.
+  `VICTORY_GET_D3D12=0` leaves the fetch out.
+- **PCs with 16 GB of RAM:** the game takes about 17-22 GB of memory here, so with 16 GB the rest goes
+  to the page file. Players with 16 GB reported 3-4 frames a second and crashes. Set the page file
+  to at least 40 GB on an SSD and close other programs. Not tested by us: our PC has 32 GB.
+- **Not checked:** the automatic fetch was not run on a real Windows 10 here (the author's PC runs
+  Windows 11); on Windows 11 the runner skips it.
 
 ### New in 0.16
 
@@ -101,13 +117,29 @@ The archive contains no game files and no NVIDIA files. The runner `runner\Linko
 
 Тестовый билд для видеокарт NVIDIA с 8 ГБ.
 
-> **0.16 — это билд 0.15 с шестью правками из VIctory-Turing, форка для слабых карт.** У причала
-> он идёт как 0.15: замерено на одном ПК (RTX 4060 8 ГБ, Ryzen 5 7500F, 32 ГБ) 02.12.2026, профиль
-> Series S, DLSS Balanced — 24,2–24,4 кадра в секунду в обычном виде против 24,1–24,6 у 0.15 в той
-> же сессии; отдельные пятисекундные отрезки у обоих доходят до 25–27. Правки рассчитаны на места,
-> где упор в видеокарту или в память ПК, а это здесь не замерялось.
-> **Шейдеры нужно подготовить заново**: переводчик изменился. Если у вас он хуже, билды 0.15, 0.14
-> и 0.12 лежат на этой же странице, их кэши шейдеров этот билд не трогает.
+> **0.17 — это билд 0.16, который запускается на Windows 10.** До сих пор любой запуск на Windows 10,
+> из лаунчера или из `Играть.cmd`, через секунду заканчивался кодом 3: встроенный Direct3D 12
+> Windows 10 доходит только до Shader Model 6.5, а переведённым шейдерам нужна 6.6. При первом
+> запуске на Windows 10 билд 0.17 сам скачивает новый Direct3D 12 от Microsoft (D3D12 Agility SDK,
+> около 22 МБ с nuget.org) в папку `runner\D3D12`. Больше ничего не менялось: на Windows 11 он делает
+> ровно то же, что 0.16, с теми же настройками и тем же кэшем шейдеров, так что **после 0.16 готовить
+> шейдеры заново не нужно**.
+
+### Что нового в 0.17
+
+- **Игра запускается на Windows 10.** Раннер смотрит номер сборки Windows до загрузки Direct3D 12; на
+  Windows 10, если нет `runner\D3D12\D3D12Core.dll`, он скачивает его — то же делает вручную
+  `LinkoArts-VI.exe get-d3d12`. Найдено по логу игрока 02.12.2026 (RTX 5060, Windows 10 22H2,
+  драйвер 591.74: «highest shader model here 0x65»); после ручного `get-d3d12` на том же ПК игра
+  запустилась. После обновления билда, которое заменяет папку раннера, файл скачивается заново.
+- Если скачать не вышло (нет интернета, сайт заблокирован), запуск остановится и скажет почему;
+  тогда запустите `LinkoArts-VI.exe get-d3d12` в папке `runner` вручную или используйте Windows 11.
+  `VICTORY_GET_D3D12=0` отключает скачивание.
+- **ПК с 16 ГБ оперативной памяти:** здесь игра занимает около 17–22 ГБ памяти, и при 16 ГБ остальное
+  уходит в файл подкачки. Игроки с 16 ГБ писали о 3–4 кадрах в секунду и вылетах. Поставьте файл
+  подкачки не меньше 40 ГБ на SSD и закройте другие программы. Нами не проверялось: у нас 32 ГБ.
+- **Не проверено:** автоматическое скачивание не запускалось на настоящей Windows 10 (у автора
+  Windows 11); на Windows 11 раннер его пропускает.
 
 ### Что нового в 0.16
 
