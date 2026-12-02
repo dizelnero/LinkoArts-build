@@ -2,6 +2,26 @@
 
 A test build for NVIDIA cards with 8 GB.
 
+> **0.18 is build 0.17 with two changes: the mouse turns the camera without stopping, and
+> foxhound 0.8.3's memory work is on.** The shader cache is the same as 0.16's and 0.17's, so
+> **after 0.16 or 0.17 the shaders need not be prepared again**. Not measured by us: if 0.18 runs
+> worse than 0.17 on your PC, go back to 0.17 and tell us.
+
+### New in 0.18
+
+- **Mouse.** The camera turned for half a second to a second and then stopped: the hidden pointer
+  reached the window's edge and moved no further. Now it goes back to the window's centre after
+  every reading (`VICTORY_MOUSE_WARP=1`), so the camera turns as long as the mouse moves. Players
+  and the author saw the fault; the fix was tried only briefly here.
+- **From foxhound 0.8.3** (readmet3xt-lab/foxhound), switched on in the launch table:
+  `VICTORY_PRESSURE_RELATIVE=1` (memory pressure by this PC's own RAM and commit limit),
+  `VICTORY_STREAM_BOUND=1` (vertex streams end at the next texture in use: less copied to the card),
+  `VICTORY_LOOSE_READ=1` (the choice of a loose memory window looked up under the read lock),
+  `VICTORY_WINDOW_TAILS=1` and `VICTORY_KEEP_SHOWN=2`. On foxhound's PC (12 GB card) they gave
+  about 280 MB less video memory and smoother heavy scenes. **Not measured on an 8 GB card by us.**
+  Each can be set back to `0` in the table (`1` for `KEEP_SHOWN`).
+- Windows 10 as in 0.17: the runner fetches Microsoft's Direct3D 12 at the first start.
+
 > **0.17 is build 0.16 that starts on Windows 10.** Until now every start on Windows 10, from the
 > launcher or from `Играть.cmd`, ended within a second with exit code 3: Windows 10's own Direct3D 12
 > stops at shader model 6.5, and the translated shaders need 6.6. At its first start on Windows 10,
@@ -116,6 +136,26 @@ The archive contains no game files and no NVIDIA files. The runner `runner\Linko
 ## Русский
 
 Тестовый билд для видеокарт NVIDIA с 8 ГБ.
+
+> **0.18 — это билд 0.17 с двумя правками: мышь поворачивает камеру без остановки, и включена
+> работа с памятью из foxhound 0.8.3.** Кэш шейдеров тот же, что у 0.16 и 0.17, так что **после
+> 0.16 или 0.17 готовить шейдеры заново не нужно**. Нами не замерено: если на вашем ПК 0.18 идёт хуже
+> 0.17 — вернитесь на 0.17 и напишите нам.
+
+### Что нового в 0.18
+
+- **Мышь.** Камера поворачивалась полсекунды-секунду и останавливалась: спрятанный курсор доезжал до
+  края окна и дальше не двигался. Теперь после каждого замера он возвращается в центр окна
+  (`VICTORY_MOUSE_WARP=1`), и камера поворачивается, пока движется мышь. Проблему видели игроки и
+  автор; исправление здесь проверено только коротко.
+- **Из foxhound 0.8.3** (readmet3xt-lab/foxhound), включено в таблице запуска:
+  `VICTORY_PRESSURE_RELATIVE=1` (давление памяти по оперативной памяти и пределу этого ПК),
+  `VICTORY_STREAM_BOUND=1` (вершинные потоки кончаются у следующей текстуры: меньше копируется в
+  видеокарту), `VICTORY_LOOSE_READ=1` (окно свободной памяти ищется под общим замком),
+  `VICTORY_WINDOW_TAILS=1` и `VICTORY_KEEP_SHOWN=2`. На ПК автора foxhound (видеокарта 12 ГБ) это дало
+  около 280 МБ видеопамяти меньше и ровнее тяжёлые сцены. **На карте 8 ГБ нами не замерено.** Каждую
+  можно вернуть в таблице на `0` (`KEEP_SHOWN` — на `1`).
+- Windows 10 как в 0.17: раннер при первом запуске скачивает Direct3D 12 от Microsoft.
 
 > **0.17 — это билд 0.16, который запускается на Windows 10.** До сих пор любой запуск на Windows 10,
 > из лаунчера или из `Играть.cmd`, через секунду заканчивался кодом 3: встроенный Direct3D 12

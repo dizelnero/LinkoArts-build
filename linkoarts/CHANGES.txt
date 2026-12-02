@@ -1,13 +1,18 @@
-﻿LinkoArts build 0.17 (тестовый) - ИСХОДНИКИ РАННЕРА (runner\LinkoArts-VI.exe)
+﻿LinkoArts build 0.18 (тестовый) - ИСХОДНИКИ РАННЕРА (runner\LinkoArts-VI.exe)
 =======================================================================
 Лицензия: GPL-3.0-or-later (файл LICENSE в корне пакета). Игры и файлов NVIDIA здесь нет.
 
 Откуда:   https://github.com/trustno1-coder/VIctory-NVIDIA  (линия foxhound, ответвление VIctory Marvisak)
 Основа:   коммит e1251c3199465565147711887351d80359162bb0 (выпуск основы v2026.11.30.03)
-Здесь:    https://github.com/linkoovosh/LinkoArts-build, тег v0.17 - основа вместе со всеми местными правками
+Здесь:    https://github.com/linkoovosh/LinkoArts-build, тег v0.18 - основа вместе со всеми местными правками
 Снимок:   LinkoArts-build-<коммит>.zip  - весь исходный код этого тега (git archive), из него собран раннер
-Правки отдельно от основы: в репозитории, git diff e1251c31 v0.17 -- crates apps
+Правки отдельно от основы: в репозитории, git diff e1251c31 v0.18 -- crates apps
 
+БИЛД 0.18 - это билд 0.17 с шестью коммитами из foxhound 0.8.3 (readmet3xt-lab/foxhound; авторы в
+коммитах, "cherry picked from foxhound commit ..."): VICTORY_PRESSURE_RELATIVE (residency.rs),
+VICTORY_STREAM_BOUND (shadow.rs, draw.rs, watch.rs), VICTORY_LOOSE_READ (shadow.rs). В таблице запуска
+они включены, с ними VICTORY_WINDOW_TAILS=1, VICTORY_KEEP_SHOWN=2 и VICTORY_MOUSE_WARP=1 (курсор
+возвращается в центр окна, lifecycle.rs).
 БИЛД 0.17 - это билд 0.16, который запускается на Windows 10: команда run --execute (её зовут лаунчер и
 play.ps1) на Windows 10 до загрузки Direct3D 12 делает ту же проверку, что play, и без вопроса скачивает
 D3D12Core.dll от Microsoft (nuget.org) в runner\D3D12 (apps\victory\src\main.rs, play.rs;
@@ -115,7 +120,7 @@ VICTORY_KEYS_FILE. Замер 02.12.2026, причал, RTX 4060: 24,2-24,4 ка
   crates/victory-gpu/src/copystat.rs                    |   9 ++--
   crates/victory-gpu/src/cores.rs                       |  68 ++++++++++++++++++++++++++
   crates/victory-gpu/src/descriptor/host.rs             | 225 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-  crates/victory-gpu/src/draw.rs                        | 127 ++++++++++++++++++++++++++++++++++++++++++++++++
+  crates/victory-gpu/src/draw.rs                        | 132 ++++++++++++++++++++++++++++++++++++++++++++++++-
   crates/victory-gpu/src/host.rs                        | 315 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
   crates/victory-gpu/src/host/card_steps.rs             |  65 +++++++++++++++++++++++--
   crates/victory-gpu/src/host/menu.rs                   |  25 +++++++++-
@@ -124,16 +129,16 @@ VICTORY_KEYS_FILE. Замер 02.12.2026, причал, RTX 4060: 24,2-24,4 ка
   crates/victory-gpu/src/lib.rs                         |   2 +
   crates/victory-gpu/src/list/thin.rs                   |   4 ++
   crates/victory-gpu/src/queue/behind.rs                |   1 +
-  crates/victory-gpu/src/residency.rs                   |   1 +
+  crates/victory-gpu/src/residency.rs                   |  80 +++++++++++++++++++++++++++++-
   crates/victory-gpu/src/resource.rs                    |  25 +++++++++-
   crates/victory-gpu/src/shader_cache.rs                |  12 ++---
-  crates/victory-gpu/src/shadow.rs                      | 184 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
+  crates/victory-gpu/src/shadow.rs                      | 283 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
   crates/victory-gpu/src/streamline.rs                  |   6 +++
-  crates/victory-gpu/src/texture.rs                     |  17 ++++++-
+  crates/victory-gpu/src/texture.rs                     | 102 +++++++++++++++++++++++++++++++++++++-
   crates/victory-gpu/src/texture/ahead.rs               |   3 ++
   crates/victory-gpu/src/titlewrite.rs                  |   4 +-
   crates/victory-gpu/src/trim.rs                        | 370 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-  crates/victory-gpu/src/watch.rs                       | 149 +++++++++++++++++++++++++++++++++++++++++++++++++++-----
+  crates/victory-gpu/src/watch.rs                       | 158 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
   crates/victory-hle/src/modules/gameinput.rs           | 128 ++++++++++++++++++++++++++++++++++++++----------
   crates/victory-hle/src/modules/lifecycle.rs           |  84 ++++++++++++++++++++++++++++++++
   crates/victory-hle/src/modules/xmem.rs                |  83 ++++++++++++++++++++++++++-----
@@ -144,7 +149,7 @@ VICTORY_KEYS_FILE. Замер 02.12.2026, причал, RTX 4060: 24,2-24,4 ка
   crates/victory-shader/src/emit/water_light_writers.rs |  57 ++++++++++++++++++++++
   crates/victory-shader/src/emit/water_tile_append.rs   |  30 ++++++++++++
 
-Сборка этого exe: GitHub Actions, сценарий .github\workflows\runner.yml этого репозитория, из тега v0.17,
+Сборка этого exe: GitHub Actions, сценарий .github\workflows\runner.yml этого репозитория, из тега v0.18,
 release, Rust как в rust-toolchain.toml:
   cargo build --release --locked -p victory
 Коммит, ссылка на сборку и SHA-256 exe дописаны в конец этого файла в архиве (sources\SOURCES.txt)

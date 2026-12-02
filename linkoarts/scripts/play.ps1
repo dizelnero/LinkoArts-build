@@ -107,6 +107,10 @@ $settings = [ordered]@{
     # С билда 0.18: спрятанный курсор после каждого замера возвращается в центр окна. Без этого он за
     # полсекунды-секунду доезжал до края окна, и камера переставала поворачиваться (игроки, 02.12.2026).
     VICTORY_MOUSE_WARP = '1'
+    # С билда 0.18, из foxhound 0.8.3: давление памяти по размерам этого ПК, вершинные потоки до
+    # следующей текстуры, окна свободной памяти под общим замком, хвосты окон, прежняя текстура в слоте.
+    VICTORY_PRESSURE_RELATIVE = '1'; VICTORY_STREAM_BOUND = '1'; VICTORY_LOOSE_READ = '1'
+    VICTORY_WINDOW_TAILS = '1'; VICTORY_KEEP_SHOWN = '2'
     VICTORY_LEAVE_OUT = ($out -join ',')
     VICTORY_PIPELINE_BOOK = '1'
     VICTORY_MENU_CONSOLE = 'series-s'
