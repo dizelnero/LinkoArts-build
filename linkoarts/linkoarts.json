@@ -76,6 +76,7 @@
         "VICTORY_TEXTURE_SOFT_MB": "3000",
         "VICTORY_TEXSPK_PASS_MS": "8",
         "VICTORY_TRIM_BELOW_MB": "4096",
+        "VICTORY_MOUSE_WARP": "1",
         "VICTORY_LEAVE_OUT": "{leave_out}",
         "VICTORY_PIPELINE_BOOK": "1",
         "VICTORY_MENU_CONSOLE": "series-s",
