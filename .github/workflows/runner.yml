@@ -32,7 +32,7 @@ jobs:
       - run: rustup toolchain install
 
       - name: Build the runner
-        run: cargo build --release --locked -p victory
+        run: cargo build --release --locked -p darner
 
       - name: Pack LinkoArts-build.zip
         shell: pwsh
@@ -57,8 +57,8 @@ jobs:
           Copy-Item linkoarts\scripts\*.ps1 "$stage\scripts"
           Copy-Item LICENSE $stage
 
-          # The runner. Not named victory.exe: NVIDIA's driver has a ready profile for that name.
-          Copy-Item target\release\victory.exe "$stage\runner\LinkoArts-VI.exe"
+          # The runner. Not named darner.exe: NVIDIA's driver has a ready profile for that name.
+          Copy-Item target\release\darner.exe "$stage\runner\LinkoArts-VI.exe"
 
           # Microsoft's C++ runtime the runner is linked to: the redistributable copy of the
           # build tools, else Windows' own; only with Microsoft's valid signature.
@@ -106,7 +106,7 @@ jobs:
 
           # Symbols of this exact runner: kept beside the run, not in the package.
           New-Item -ItemType Directory -Force out\symbols | Out-Null
-          Copy-Item target\release\victory.exe, target\release\victory.pdb out\symbols
+          Copy-Item target\release\darner.exe, target\release\darner.pdb out\symbols
 
           $lines = @(
               "runner\LinkoArts-VI.exe  SHA-256 ``$runner``"

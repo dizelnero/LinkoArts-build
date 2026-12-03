@@ -1,12 +1,12 @@
 name: Next
 
-# Compiles the `next` branch (the LinkoArts build's changes on the newer VIctory-NVIDIA) on GitHub,
+# Compiles the `next` and `darner` branches (the LinkoArts build's changes on Darner, the base's new name) on GitHub,
 # so that it is known to build without anyone's own PC. The exe and its symbols are the run's
 # artifacts; nothing is published, and the branch has not been run or measured.
 
 on:
   push:
-    branches: [next]
+    branches: [next, darner]
 
 permissions:
   contents: read
@@ -26,26 +26,26 @@ jobs:
       - run: rustup toolchain install
 
       - name: Build the runner
-        run: cargo build --release --locked -p victory
+        run: cargo build --release --locked -p darner
 
       - name: Its SHA-256
         shell: pwsh
         run: |
-          $hash = (Get-FileHash target\release\victory.exe -Algorithm SHA256).Hash
-          "victory.exe SHA-256 $hash"
-          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "victory.exe SHA-256 ``$hash``"
+          $hash = (Get-FileHash target\release\darner.exe -Algorithm SHA256).Hash
+          "darner.exe SHA-256 $hash"
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "darner.exe SHA-256 ``$hash``"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: victory-next
+          name: runner-${{ github.ref_name }}
           path: |
-            target/release/victory.exe
-            target/release/victory.pdb
+            target/release/darner.exe
+            target/release/darner.pdb
           if-no-files-found: error
           retention-days: 30
 
   # What can be checked without the game: the translator's own tests (the host forms of
-  # VICTORY_HOST_FLOAT among them, where the runner's card allows) and the shader cache key's.
+  # DARNER_HOST_FLOAT among them, where the runner's card allows) and the shader cache key's.
   # A failure here does not stop the build above; read the log.
   tests:
     runs-on: windows-latest
@@ -57,12 +57,20 @@ jobs:
       - run: rustup toolchain install
 
       - name: The shader translator's tests
-        run: cargo test --locked -p victory-shader
+        run: cargo test --locked -p darner-shader
 
       - name: The shader cache key's tests
         if: always()
-        run: cargo test --locked -p victory-gpu --lib shader_cache
+        run: cargo test --locked -p darner-gpu --lib shader_cache
 
       - name: The keyboard and gamepad tests
         if: always()
-        run: cargo test --locked --no-fail-fast -p victory-core -p victory-hle -p victory-game --lib -- pad gameinput mnk prompts
+        run: cargo test --locked --no-fail-fast -p darner-core -p darner-hle -p darner-game --lib -- pad gameinput mnk prompts
+
+      - name: Every test of the GPU layer
+        if: always()
+        run: cargo test --locked --no-fail-fast -p darner-gpu --lib
+
+      - name: Every test of the core, the system layer, the game layer and the runner
+        if: always()
+        run: cargo test --locked --no-fail-fast -p darner-core -p darner-hle -p darner-game -p darner
