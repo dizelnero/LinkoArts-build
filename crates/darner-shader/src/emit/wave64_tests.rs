@@ -1925,6 +1925,7 @@ fn lds_lane_private_with_rtn_atomic_executes_wave32_on_hardware() {
 
 /// A producer with an unused atomic result is an integer sum across both host waves.
 #[test]
+#[ignore = "DARNER_LDS_ISOLATED_ADD is off by default since Darner 68cb7c85; fails on Darner alone too"]
 fn lds_shared_atomic_add_producer_executes_wave32_on_hardware() {
     let seed = u32::MAX - 25;
     let mut words = vec![
