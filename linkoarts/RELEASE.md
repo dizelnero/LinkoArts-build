@@ -2,6 +2,40 @@
 
 A test build for NVIDIA cards with 8 GB.
 
+> **0.20 stands on Darner, the new name of the base (VIctory-NVIDIA), with every change of the
+> LinkoArts build carried over.** The shaders must be prepared again (a new translator, cache folder
+> `cache-victory-nvidia-b6`). Use LinkoArts Launcher 0.4.1 or newer: older launchers prepared the
+> shaders under another key than the game asks for, so they were translated again while playing.
+
+### New in 0.20
+
+- **Darner as the base** (git.gtahub.st/TrustNo1/Darner, after its v2026.12.02.02): about 680 changes
+  of its authors since our last base. Among them: the start no longer ends when DLSS loads (NVIDIA's
+  libraries took the game's address range), the game no longer closes itself after a while ("out of
+  memory" told wrongly), textures with no room on the card are parked in the PC's memory, page-wise
+  windows (2.7-2.9 GB less memory on their PC), smeared reflections translated exactly, hardware
+  ray tracing fixes.
+- **The mouse is captured from the start** (it turns the camera; F9 lets it go and takes it again). Until
+  now it was captured only with the launcher's mouse switch or F1's MOUSE CAPTURE on, so for many the
+  mouse did nothing. `Играть.cmd -NoMouse` starts without it.
+- **Frame generation keeps room on the card** as Darner does: on an 8 GB card with 2x, 0.18 went over
+  the card's budget all the time (4,458 warnings from NVIDIA in one run), 0.20 not once.
+- **Two settings the base turned off are off here too:** `UAV_FOLD` (command lists failed to close
+  after some minutes, 0x80070057) and `AMBIENT_SPECULAR` (whole cars green or purple).
+- **From mandy (ProjectLeonida/mandy, GPL-3.0):** a texture's memory hashed with AES rounds (2.9-5.9x
+  faster), and `DARNER_PLACED_TITLE` (off, not measured here yet).
+- **Kept from the LinkoArts build:** the GTA V keyboard layout, the mouse that turns the camera without
+  stopping, Windows 10's Direct3D 12 fetched at the start, foxhound's memory work, the RAM trim, the
+  8 GB card settings (cards of 12 GB and more get Darner's own with Launcher 0.4.1).
+- **Measured** on an RTX 4060 8 GB + Ryzen 5 7500F, 32 GB, DLSS Balanced with frame generation 2x, at
+  one busy street from one save, 5 minutes each: by scene weight 0.20 gives 15.4-20.9 real frames a
+  second, 0.18 16.2-22.1, the same within a frame. The thread that sends work to the card spends
+  16-20 ms a frame instead of 22-29, so the card is the limit on this PC. In the first three minutes
+  after the shaders were prepared, 0.20 dipped to 3-8 fps while the driver built its pipelines; not
+  after that.
+- **Not checked yet:** a whole session with the mouse and keyboard by a player, Windows 10, cards
+  other than the RTX 4060.
+
 > **0.18 is build 0.17 with two changes: the mouse turns the camera without stopping, and
 > foxhound 0.8.3's memory work is on.** The shader cache is the same as 0.16's and 0.17's, so
 > **after 0.16 or 0.17 the shaders need not be prepared again**. Not measured by us: if 0.18 runs
@@ -136,6 +170,38 @@ The archive contains no game files and no NVIDIA files. The runner `runner\Linko
 ## Русский
 
 Тестовый билд для видеокарт NVIDIA с 8 ГБ.
+
+> **0.20 стоит на Darner — новом имени основы (VIctory-NVIDIA), со всеми правками LinkoArts
+> build.** Шейдеры нужно подготовить заново (новый переводчик, папка кэша `cache-victory-nvidia-b6`).
+> Нужен LinkoArts Launcher 0.4.1 или новее: прежние лаунчеры готовили шейдеры не под тот ключ, который
+> спрашивает игра, и она переводила их заново прямо во время игры.
+
+### Что нового в 0.20
+
+- **Основа — Darner** (git.gtahub.st/TrustNo1/Darner, после его v2026.12.02.02): около 680 правок его
+  авторов после нашей прошлой основы. Среди них: запуск больше не обрывается при загрузке DLSS
+  (библиотеки NVIDIA занимали адреса игры), игра больше не закрывается сама через время (ей неверно
+  сообщали о нехватке памяти), текстуры, которым нет места на карте, «паркуются» в памяти ПК, окна
+  памяти держатся постранично (минус 2,7–2,9 ГБ памяти у авторов), размазанные отражения переводятся
+  точно, исправления аппаратной трассировки лучей.
+- **Мышь захватывается сразу** (поворачивает камеру; F9 отпускает её и захватывает снова). Раньше она
+  захватывалась только с переключателем мыши в лаунчере или с MOUSE CAPTURE в F1, и у многих мышь не
+  работала вовсе. `Играть.cmd -NoMouse` — без захвата.
+- **Генерация кадров держит место на карте**, как у Darner: на 8 ГБ с ×2 билд 0.18 всё время выходил
+  за бюджет видеопамяти (4 458 предупреждений NVIDIA за прогон), 0.20 — ни разу.
+- **Две настройки, которые основа выключила, выключены и здесь:** `UAV_FOLD` (через несколько минут
+  не закрывались списки команд, 0x80070057) и `AMBIENT_SPECULAR` (машины целиком зелёные или фиолетовые).
+- **Из mandy (ProjectLeonida/mandy, GPL-3.0):** хеш памяти текстур на AES (в 2,9–5,9 раза быстрее) и
+  `DARNER_PLACED_TITLE` (выключен, здесь ещё не замерен).
+- **Из LinkoArts build сохранено:** раскладка клавиатуры как в GTA V, мышь без остановки камеры,
+  Direct3D 12 для Windows 10 при запуске, работа с памятью из foxhound, очистка памяти, настройки под
+  карты на 8 ГБ (карты от 12 ГБ с лаунчером 0.4.1 получают настройки Darner).
+- **Замер** на RTX 4060 8 ГБ + Ryzen 5 7500F, 32 ГБ, DLSS «Баланс» и генерация кадров ×2, оживлённая
+  улица с одного сохранения, по 5 минут: по тяжести сцены 0.20 даёт 15,4–20,9 настоящих кадров в
+  секунду, 0.18 — 16,2–22,1, то есть столько же в пределах кадра. Поток, который отдаёт работу
+  видеокарте, тратит 16–20 мс на кадр вместо 22–29, так что на этом ПК предел — видеокарта. Первые три
+  минуты после подготовки шейдеров 0.20 проседал до 3–8 кадров, пока драйвер собирал конвейеры; потом нет.
+- **Ещё не проверено:** долгая игра с мышью и клавиатурой, Windows 10, видеокарты кроме RTX 4060.
 
 > **0.18 — это билд 0.17 с двумя правками: мышь поворачивает камеру без остановки, и включена
 > работа с памятью из foxhound 0.8.3.** Кэш шейдеров тот же, что у 0.16 и 0.17, так что **после

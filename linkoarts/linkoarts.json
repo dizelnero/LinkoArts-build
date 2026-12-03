@@ -142,6 +142,7 @@
         "VICTORY_CARD_AWAKE": "0",
         "VICTORY_TRIM_BELOW_MB": "4096",
         "VICTORY_MOUSE_WARP": "1",
+        "VICTORY_MOUSE_CAPTURE": "1",
         "VICTORY_PRESSURE_RELATIVE": "1",
         "VICTORY_STREAM_BOUND": "1",
         "VICTORY_LOOSE_READ": "1",

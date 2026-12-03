@@ -1,5 +1,5 @@
-﻿# LinkoArts build, тестовый билд 0.10. Запуск игры на раннере из папки runner (сборка VIctory-NVIDIA,
-# линия foxhound, с местными правками; исходники и перечень правок - в папке sources). Настройки - те,
+﻿# LinkoArts build, тестовый билд 0.20. Запуск игры на раннере из папки runner (сборка Darner, нового имени
+# VIctory-NVIDIA, с местными правками; исходники и перечень правок - в папке sources). Настройки - те,
 # что измерены 28.11.2026 на Ryzen 5 7500F + RTX 4060 8 ГБ: профиль Series S, без лишних проходов.
 #
 #   Играть.cmd                     как измерено
@@ -10,7 +10,7 @@
 #                                  (без этого ключа F5 и F6 пишут NOT READY: готовая генерация ведёт показ
 #                                  кадров через библиотеку NVIDIA и стоит кадров, даже выключенная)
 #   Играть.cmd -Fps 30             потолок 30 кадров/с, как у самой игры (по умолчанию потолка нет)
-#   Играть.cmd -Mouse              вместо привязки мыши к камере отдать игре мышь как устройство (не проверено)
+#   Играть.cmd -NoMouse            без захвата мыши (например, с геймпадом); -Mouse - то же, что по умолчанию
 #   Играть.cmd -Skinning -Rays     вернуть отключённые проходы (медленнее)
 #   Играть.cmd -LessShadows        не рисовать второй и третий квадрат карты теней солнца (быстрее на 1,5-2 кадра/с)
 #   Играть.cmd -NoPanel            без панели с цифрами (F3 всё равно её показывает)
@@ -52,6 +52,7 @@ param(
     [switch]$NoPanel,
     [switch]$NoStartKey,
     [hashtable]$More = @{},
+    [switch]$NoMouse,
     [switch]$Dry
 )
 . (Join-Path $PSScriptRoot "common.ps1")
@@ -140,7 +141,9 @@ $settings = [ordered]@{
 $memory = [ordered]@{ VICTORY_CARD_WINDOWS_MB = '1024'; VICTORY_CARD_ROOM_FOR_TARGETS_MB = '1536'; VICTORY_TEXTURE_ROOM_PERCENT = '84' }
 $settings.VICTORY_FRAME_INTERVAL_US = if ($Fps -gt 0) { [string][int][math]::Round(1000000 / $Fps) } else { '1000' }
 if (-not $NoPanel) { $settings.VICTORY_PANEL = '1' }
-if ($Mouse) { $settings.VICTORY_MOUSE_CAPTURE = '1' }
+# С билда 0.20 мышь захватывается всегда: без этого она не поворачивает камеру, а играют без геймпада.
+# F9 в игре отпускает и снова захватывает её; -NoMouse - без захвата (например, с геймпадом).
+if (-not $NoMouse) { $settings.VICTORY_MOUSE_CAPTURE = '1' }
 if ($LessShadows) { $settings.VICTORY_NO_CASCADES = '1,2' }
 # DLSS: только если файлы NVIDIA на месте; иначе игра идёт со своим апскейлером, как раньше.
 $dlssNote = 'выключен'
@@ -259,10 +262,11 @@ if ($dlssNote -eq 'нет файлов NVIDIA') {
     if ($settings.VICTORY_FRAMEGEN -eq '1') { Write-Host "            Генерация работает, только пока окно игры активно; в заголовке окна - <N fps (frame gen 2N fps)>." }
 }
 if ($FrameGen -and $settings.VICTORY_FRAMEGEN -ne '1') { Write-Host "Генерация кадров не включена: для неё нужен DLSS (см. выше)." -ForegroundColor Yellow }
-Write-Host "Управление (как в основе VIctory-NVIDIA): W A S D - движение; мышь - камера (щёлкните в окне игры, F9 отпускает мышь);"
-Write-Host "            левая / правая кнопка мыши - огонь / прицел; пробел или Enter - A; R или Backspace - B; X; Y;"
-Write-Host "            Q / E - бамперы (Q - круг выбора); Shift или F / Ctrl или H - нажатия левого / правого стика;"
-Write-Host "            стрелки - крестовина; Esc - меню; Tab - вид. F1 - меню настроек (там же клавиши), F3 - панель."
+Write-Host "Управление (как в GTA V на ПК): W A S D - движение; мышь - камера (F9 отпускает и снова захватывает мышь);"
+Write-Host "            левая / правая кнопка мыши - огонь / прицел; Shift - бег; пробел - прыжок (за рулём ручник);"
+Write-Host "            F - сесть в машину / выйти; E - действие (за рулём гудок); R - перезарядка; Q - укрытие;"
+Write-Host "            Tab - круг оружия; Ctrl - скрытность; C - взгляд назад; V - карта; стрелки - крестовина; Esc или P - меню."
+Write-Host "            F1 - меню настроек (там же клавиши), F3 - панель. Клавиши можно поменять в LinkoArts Launcher (Настройки)."
 if ($settings.VICTORY_FRAMEGEN -eq '1') { Write-Host "            Генерация кадров: F5 - выключить, F6 - включить (x2); больше двух кадров (RTX 50) - в меню F1." }
 if (-not $NoStartKey) { Write-Host "Кнопку A на стартовом экране раннер нажмёт сам в первые полминуты." }
 Write-Host "Первые 10-20 секунд после загрузки идут в несколько кадров в секунду (драйвер готовит конвейеры) - это проходит."

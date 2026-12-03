@@ -3,10 +3,10 @@
 **English** · [Русский](README.ru.md)
 
 **A build of VIctory-NVIDIA tuned and measured for NVIDIA cards with 8 GB of video memory.**
-Test build 0.18 · 2026-12-02 · the mouse turns the camera without stopping, foxhound 0.8.3's memory work on (not measured on 8 GB by us); starts on Windows 10 as 0.17; otherwise 0.16: on VIctory-NVIDIA v2026.11.30.03, with GTA V's keyboard layout by default and six changes from VIctory-Turing; measured on an RTX 4060 8 GB + Ryzen 5 7500F, 32 GB: 24-25 frames a second at the dock
+Test build 0.20 · 2026-12-04 · on Darner, the base's new name, with every LinkoArts change; frame generation keeps room on 8 GB cards; earlier: on VIctory-NVIDIA v2026.11.30.03, with GTA V's keyboard layout by default and six changes from VIctory-Turing; measured on an RTX 4060 8 GB + Ryzen 5 7500F, 32 GB: 24-25 frames a second at the dock
 
 ![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
-![build](https://img.shields.io/badge/build-0.18%20test-orange)
+![build](https://img.shields.io/badge/build-0.20%20test-orange)
 ![gpu](https://img.shields.io/badge/GPU-NVIDIA%20RTX%208%20GB-76b900)
 ![os](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)
 

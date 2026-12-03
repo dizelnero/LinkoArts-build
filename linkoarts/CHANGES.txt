@@ -1,13 +1,22 @@
-﻿LinkoArts build 0.18 (тестовый) - ИСХОДНИКИ РАННЕРА (runner\LinkoArts-VI.exe)
+﻿LinkoArts build 0.20 (тестовый) - ИСХОДНИКИ РАННЕРА (runner\LinkoArts-VI.exe)
 =======================================================================
 Лицензия: GPL-3.0-or-later (файл LICENSE в корне пакета). Игры и файлов NVIDIA здесь нет.
 
-Откуда:   https://github.com/trustno1-coder/VIctory-NVIDIA  (линия foxhound, ответвление VIctory Marvisak)
-Основа:   коммит e1251c3199465565147711887351d80359162bb0 (выпуск основы v2026.11.30.03)
-Здесь:    https://github.com/linkoovosh/LinkoArts-build, тег v0.18 - основа вместе со всеми местными правками
+Откуда:   https://git.gtahub.st/TrustNo1/Darner  (Darner - новое имя VIctory-NVIDIA trustno1-coder)
+Основа:   Darner, коммит 4a92569fb (после его выпуска v2026.12.02.02); до билда 0.18 - VIctory-NVIDIA
+          v2026.11.30.03, коммит e1251c3199465565147711887351d80359162bb0
+Здесь:    https://github.com/linkoovosh/LinkoArts-build, тег v0.20 - основа вместе со всеми местными правками
 Снимок:   LinkoArts-build-<коммит>.zip  - весь исходный код этого тега (git archive), из него собран раннер
-Правки отдельно от основы: в репозитории, git diff e1251c31 v0.18 -- crates apps
+Правки отдельно от основы: в репозитории, git diff 4a92569f v0.20 -- crates apps
 
+БИЛД 0.20 - это LinkoArts build на Darner: ветка darner этого репозитория, слияние Darner 4a92569f (его
+история начинается одним коммитом «as of 2026-12-01», совпадающим с историей GitHub после e1251c31 до 39
+строк) со всеми местными правками. Где основа решила то же иначе, взята её правка: индекс буферов
+(DARNER_FIND_INDEX) вместо местных ступеней размера, ответ игре о её памяти (DARNER_TITLE_MEMORY) вместо
+VICTORY_XMEM_USED, хеш текстур раз в 64 кадра. %LOCALAPPDATA%\victory не переносится (там папки лаунчера).
+Из ProjectLeonida/mandy (GPL-3.0): 4959d6b63 (bobcatchris, хеш текстур на AES) и 888a0819b с 37426fd9f
+(NotRexed, DARNER_PLACED_TITLE, выключен). Таблица запуска - настройки play.rs Darner и местные под 8 ГБ;
+без UAV_FOLD и AMBIENT_SPECULAR. Два теста переводчика, которые падают и на чистом Darner, пропускаются.
 БИЛД 0.18 - это билд 0.17 с шестью коммитами из foxhound 0.8.3 (readmet3xt-lab/foxhound; авторы в
 коммитах, "cherry picked from foxhound commit ..."): VICTORY_PRESSURE_RELATIVE (residency.rs),
 VICTORY_STREAM_BOUND (shadow.rs, draw.rs, watch.rs), VICTORY_LOOSE_READ (shadow.rs). В таблице запуска
@@ -112,50 +121,50 @@ VICTORY_KEYS_FILE. Замер 02.12.2026, причал, RTX 4060: 24,2-24,4 ка
   linkoarts.json в корне пакета - та же таблица настроек для LinkoArts Launcher (номер билда и папка кэша).
 
 Изменённые файлы против основы (git diff --stat e1251c31 -- crates apps):
-  apps/victory/src/main.rs                              |  13 +++++
-  apps/victory/src/play.rs                              |  10 +++-
-  apps/victory/src/replay.rs                            |   7 ++-
-  crates/victory-core/src/pad.rs                        |  34 +++++++++----
-  crates/victory-game/src/prompts.rs                    |  29 ++++-------
-  crates/victory-gpu/src/copystat.rs                    |   9 ++--
-  crates/victory-gpu/src/cores.rs                       |  68 ++++++++++++++++++++++++++
-  crates/victory-gpu/src/descriptor/host.rs             | 225 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-  crates/victory-gpu/src/draw.rs                        | 132 ++++++++++++++++++++++++++++++++++++++++++++++++-
-  crates/victory-gpu/src/host.rs                        | 315 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
-  crates/victory-gpu/src/host/card_steps.rs             |  65 +++++++++++++++++++++++--
-  crates/victory-gpu/src/host/menu.rs                   |  25 +++++++++-
-  crates/victory-gpu/src/indirect.rs                    |   4 +-
-  crates/victory-gpu/src/inplace.rs                     |   7 ++-
-  crates/victory-gpu/src/lib.rs                         |   2 +
-  crates/victory-gpu/src/list/thin.rs                   |   4 ++
-  crates/victory-gpu/src/queue/behind.rs                |   1 +
-  crates/victory-gpu/src/residency.rs                   |  80 +++++++++++++++++++++++++++++-
-  crates/victory-gpu/src/resource.rs                    |  25 +++++++++-
-  crates/victory-gpu/src/shader_cache.rs                |  12 ++---
-  crates/victory-gpu/src/shadow.rs                      | 283 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
-  crates/victory-gpu/src/streamline.rs                  |   6 +++
-  crates/victory-gpu/src/texture.rs                     | 102 +++++++++++++++++++++++++++++++++++++-
-  crates/victory-gpu/src/texture/ahead.rs               |   3 ++
-  crates/victory-gpu/src/titlewrite.rs                  |   4 +-
-  crates/victory-gpu/src/trim.rs                        | 370 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-  crates/victory-gpu/src/watch.rs                       | 158 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
-  crates/victory-hle/src/modules/gameinput.rs           | 128 ++++++++++++++++++++++++++++++++++++++----------
-  crates/victory-hle/src/modules/lifecycle.rs           |  84 ++++++++++++++++++++++++++++++++
-  crates/victory-hle/src/modules/xmem.rs                |  83 ++++++++++++++++++++++++++-----
-  crates/victory-shader/src/emit/bitcode/opt.rs         |  15 ++++--
-  crates/victory-shader/src/emit/lower.rs               |  40 ++++++++++++---
-  crates/victory-shader/src/emit/mod.rs                 |  72 ++++++++++++++++++++++++---
-  crates/victory-shader/src/emit/valu_tests.rs          |  75 ++++++++++++++++++++++++++++
-  crates/victory-shader/src/emit/water_light_writers.rs |  57 ++++++++++++++++++++++
-  crates/victory-shader/src/emit/water_tile_append.rs   |  30 ++++++++++++
+  apps/darner/src/main.rs                              |  19 ++++++-
+  apps/darner/src/play.rs                              |  10 +++-
+  apps/darner/src/replay.rs                            |   7 ++-
+  crates/darner-core/src/pad.rs                        |  38 +++++++++----
+  crates/darner-game/src/prompts.rs                    |  29 +++-------
+  crates/darner-gpu/src/copystat.rs                    |   4 +-
+  crates/darner-gpu/src/cores.rs                       |  68 +++++++++++++++++++++++
+  crates/darner-gpu/src/descriptor/host.rs             | 225 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+  crates/darner-gpu/src/draw.rs                        | 132 +++++++++++++++++++++++++++++++++++++++++++-
+  crates/darner-gpu/src/host.rs                        | 369 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+  crates/darner-gpu/src/host/card_steps.rs             |  65 ++++++++++++++++++++--
+  crates/darner-gpu/src/host/menu.rs                   |  25 ++++++++-
+  crates/darner-gpu/src/host/place.rs                  |  30 ++++++++--
+  crates/darner-gpu/src/indirect.rs                    |   4 +-
+  crates/darner-gpu/src/inplace.rs                     |   7 ++-
+  crates/darner-gpu/src/lib.rs                         |   2 +
+  crates/darner-gpu/src/queue/behind.rs                |   1 +
+  crates/darner-gpu/src/residency.rs                   |  80 ++++++++++++++++++++++++++-
+  crates/darner-gpu/src/resource.rs                    |  25 ++++++++-
+  crates/darner-gpu/src/shader_cache.rs                |   6 +-
+  crates/darner-gpu/src/shadow.rs                      | 219 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+  crates/darner-gpu/src/texture.rs                     | 422 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+  crates/darner-gpu/src/texture/ahead.rs               |   3 +
+  crates/darner-gpu/src/titlewrite.rs                  |   4 +-
+  crates/darner-gpu/src/trim.rs                        | 370 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+  crates/darner-gpu/src/watch.rs                       | 158 ++++++++++++++++++++++++++++++++++++++++++++++++----
+  crates/darner-hle/src/modules/gameinput.rs           | 124 +++++++++++++++++++++++++++++++++--------
+  crates/darner-hle/src/modules/lifecycle.rs           |  84 ++++++++++++++++++++++++++++
+  crates/darner-shader/src/emit/bitcode/opt.rs         |   9 +--
+  crates/darner-shader/src/emit/lower.rs               |  39 ++++++++++---
+  crates/darner-shader/src/emit/mod.rs                 |  72 ++++++++++++++++++++++--
+  crates/darner-shader/src/emit/valu_tests.rs          |  75 +++++++++++++++++++++++++
+  crates/darner-shader/src/emit/water_light_writers.rs |  57 +++++++++++++++++++
+  crates/darner-shader/src/emit/water_tile_append.rs   |  30 ++++++++++
+  crates/darner-shader/src/emit/waterfall_tests.rs     |   1 +
+  crates/darner-shader/src/emit/wave64_tests.rs        |   1 +
 
-Сборка этого exe: GitHub Actions, сценарий .github\workflows\runner.yml этого репозитория, из тега v0.18,
+Сборка этого exe: GitHub Actions, сценарий .github\workflows\runner.yml этого репозитория, из тега v0.20,
 release, Rust как в rust-toolchain.toml:
-  cargo build --release --locked -p victory
+  cargo build --release --locked -p darner
 Коммит, ссылка на сборку и SHA-256 exe дописаны в конец этого файла в архиве (sources\SOURCES.txt)
 и стоят в описании релиза.
-Файл раннера назван не victory.exe: под этим именем драйвер NVIDIA применяет готовый профиль чужой игры
-и придерживает показ кадров. Это тот же exe, что собирает cargo (target\release\victory.exe), переименованный.
+Файл раннера назван не darner.exe и не victory.exe: под этим именем драйвер NVIDIA применяет готовый профиль чужой игры
+и придерживает показ кадров. Это тот же exe, что собирает cargo (target\release\darner.exe), переименованный.
 
 Настройки запуска (переменные VICTORY_...) - в scripts\play.ps1 этого пакета; они не часть раннера.
 scripts\get-nvidia-sdks.ps1 - сценарий авторов основы, без изменений (GPL-3.0-or-later).

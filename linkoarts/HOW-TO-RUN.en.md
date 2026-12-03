@@ -2,7 +2,11 @@
 
 [Русская инструкция](КАК%20ЗАПУСТИТЬ.txt) · [Полное руководство (русский)](README.md)
 
-Test build 0.18 for NVIDIA cards with 8 GB of video memory. **0.18 is build 0.17 where the mouse
+Test build 0.20 for NVIDIA cards with 8 GB of video memory. **0.20 stands on Darner, the new name
+of the base, with every LinkoArts change carried over.** Prepare the shaders again (new cache
+folder `cache-victory-nvidia-b6`) and use LinkoArts Launcher 0.4.1 or newer.
+
+**0.18 is build 0.17 where the mouse
 turns the camera without stopping and foxhound 0.8.3's memory work is on** (not measured by us on
 an 8 GB card; go back to 0.17 if it runs worse). After 0.16 or 0.17 the shaders need not be
 prepared again.
@@ -46,7 +50,7 @@ print are in Russian too.
    It takes 2-5 minutes with the processor fully loaded. A normal end is a green line and, above
    it, `25789 shaders in the cache, 196 do not translate` (about two hundred is as it should be).
    **Do it again after 0.15 and earlier builds:** since 0.16 there is another shader translator
-   and a cache folder of its own. Not after 0.16 or 0.17: 0.18 uses the same cache. The number of shaders in that line may differ.
+   and a cache folder of its own. Again after every earlier build: 0.20 has a new translator and its own cache folder. The number of shaders in that line may differ.
 
 3. **Once, optional:** `Скачать DLSS (один раз).cmd` (Download DLSS, once) — about 70 MB of
    libraries from NVIDIA's GitHub. With DLSS the game is 4 frames a second faster; it works
