@@ -24,7 +24,7 @@
 # В игре на RTX 4060 с этими настройками: 23-24 кадра/с в лёгких сценах, 16-17 в самых тяжёлых.
 param(
     [string]$Game = "",
-    [string]$Cache = "$env:LOCALAPPDATA\VIctory\cache-victory-nvidia-b5",
+    [string]$Cache = "$env:LOCALAPPDATA\VIctory\cache-victory-nvidia-b6",
     [string]$Data = "$env:LOCALAPPDATA\VIctory\data-coolfox",
     [string]$Log = "$env:TEMP\victory-nvidia.log",
     # DLSS вместо собственного апскейлера игры (нужны файлы NVIDIA: <Скачать DLSS (один раз).cmd>).
@@ -83,18 +83,22 @@ $settings = [ordered]@{
     VICTORY_UPLOAD_AHEAD = '1'; VICTORY_SHOW_AFTER = '1'; VICTORY_MAP_THREADS = '1'
     VICTORY_WC_NO_BACK = '1'; VICTORY_WC_NO_BACK_MIN_KB = '1024'
     VICTORY_SOFT_VIEWS = 'copies'
-    VICTORY_TEXTURE_POOL = '1'; VICTORY_RIPE_BLOCKS = '0'; VICTORY_TEXTURE_NO_WAIT = '1'; VICTORY_TEXTURE_CATCHUP = '0'
+    VICTORY_TEXTURE_POOL = '1'; VICTORY_RIPE_BLOCKS = '0'; VICTORY_TEXTURE_NO_WAIT = '1'; VICTORY_TEXTURE_CATCHUP = '1'
     VICTORY_TEXTURE_STAGE_MS = '16'; VICTORY_LEVELS_ON_DEMAND = '0'
     VICTORY_PRELUDE_UPLOADS = '1'; VICTORY_SHOW_NEW_LATER = '1'; VICTORY_POOL_SMALL = '0'; VICTORY_TABLED_REREAD = '1'
     VICTORY_QUEUE_HOST_TEXTURES = '0'
     VICTORY_HEAP_SYNC_FIRST = '1'; VICTORY_SYNC_IN_PLACE = '1'; VICTORY_SPANS_QUICK = '1'; VICTORY_SYNC_FINE = '1'
     VICTORY_HEAP_SYNC_AT_SUBMIT = '1'
-    VICTORY_AMBIENT = '0.8'; VICTORY_AMBIENT_AIR = '1.5'; VICTORY_AMBIENT_SPECULAR = '1'
+    # (С билда 0.20 без VICTORY_AMBIENT_SPECULAR: у основы с ним машины целиком становились зелёными
+    # или фиолетовыми, она его выключила.)
+    VICTORY_AMBIENT = '0.8'; VICTORY_AMBIENT_AIR = '1.5'
     VICTORY_EARLY_DEPTH = '1'
     # С билда 0.14 - настройки, которые авторы основы включили у себя по умолчанию в выпусках 30.11.2026.
     # Замерены здесь 01.12.2026 (RTX 4060, причал, одна сессия Windows, обычный вид):
     #  - на скорость (восемь строк): 24,2-24,8 кадра/с в трёх прогонах против 22,7-24,0 в четырёх без них;
-    VICTORY_CARD_ALL = '1'; VICTORY_UAV_FOLD = '1'; VICTORY_LAZY_COMPARE_MB = '64'; VICTORY_LAZY_NARROW = '1'
+    # (С билда 0.20 без VICTORY_UAV_FOLD: основа его выключила, с ним через несколько минут игры
+    # не закрывался список команд, 0x80070057, её issue 4081.)
+    VICTORY_CARD_ALL = '1'; VICTORY_LAZY_COMPARE_MB = '64'; VICTORY_LAZY_NARROW = '1'
     VICTORY_TABLE_SAME = '1'; VICTORY_QUIET_WAITS = '1'; VICTORY_WAIT_SHARE = '1'; VICTORY_HELPER_PRIORITY = '1'
     #  - на память (семь строк): кадров столько же (23,5 в двух прогонах), общая память видеокарты
     #    6,5 ГБ вместо 7,3-7,6, выделенная память процесса меньше примерно на 1 ГБ.
@@ -114,6 +118,17 @@ $settings = [ordered]@{
     VICTORY_LEAVE_OUT = ($out -join ',')
     VICTORY_PIPELINE_BOOK = '1'
     VICTORY_MENU_CONSOLE = 'series-s'
+    # С билда 0.20 - основа Darner (новое имя VIctory-NVIDIA) и её настройки запуска (apps\darner\src\play.rs):
+    #  - текстуры, которым нет места на карте, целиком <паркуются> в памяти ПК, без мелких копий;
+    #  - окна памяти игры держатся постранично (минус 2,7-2,9 ГБ памяти и около 2 ГБ общей памяти карты);
+    #  - графическая куча игры с двойником в памяти карты, константы по 256 байт, известные места записи:
+    #    у авторов +15 % (RTX 5070, 1440p, 16,3 кадра/с против 14,1);
+    #  - адреса игры придерживаются, пока грузится DLSS (вылеты при старте с <no room>).
+    VICTORY_TEX_PARK = '1'; VICTORY_PAGE_BUFFERS = '3'; VICTORY_ASK_JOIN_COST = '1'
+    VICTORY_HEAP_TWIN = '1'; VICTORY_CBV_ALIGN = '1'; VICTORY_WRITE_SITES = 'auto'
+    VICTORY_TITLE_PRIORITY_MAX = '0'; VICTORY_TITLE_AFFINITY = 'free'; VICTORY_NONCOHERENT_NO_BACK = '1'
+    VICTORY_BVH_MISS = '1'; VICTORY_NAN_SCRUB = '1'; VICTORY_SAMPLED_MARKS = '0'; VICTORY_SAMPLED_EVICT = '0'
+    VICTORY_EXACT64 = '71883e40620a567a+7168dd781ca7efb9'; VICTORY_DLSS_WINDOW_HOLD = '1'
 }
 # Память видеокарты на 8 ГБ (замеры 28.11.2026, RTX 4060, одна сцена, прогоны одной серии):
 #  - <окна> памяти игры (вершины, индексы, константы вне буферов игры, около 3 ГБ) основа кладёт на карту
@@ -148,6 +163,11 @@ if ($Dlss -ne 'off') {
             # карте и с резервом под цели отрисовки (с ними занято 6,4-6,8 ГБ из 7, генерации не хватит).
             $settings.VICTORY_FRAMEGEN = '1'; $settings.VICTORY_FRAMEGEN_X = '2'
             $memory = [ordered]@{ VICTORY_TEXTURE_ROOM_PERCENT = '80' }
+            # С билда 0.20, как у основы: место под генерацию и под то, что ляжет на карту после текстур
+            # загрузки мира. Без этого у основы карты на 8 ГБ с генерацией x2 переставали класть текстуры
+            # на 3 ГБ из 6,7, а общая память росла до 13 ГБ (четыре отчёта игроков, 03.12.2026).
+            $settings.VICTORY_FRAMEGEN_ROOM_RESERVE = '1'; $settings.VICTORY_TEX_PARK_LESS_MB = '2300'
+            $settings.VICTORY_TEX_PARK_LESS_SETTLE = '1'
             $settings.Remove('VICTORY_STREAMLINE_PRESENT')   # с генерацией вывод и так идёт через библиотеку NVIDIA
             $dlssNote = "$Dlss + генерация кадров x2 (F5 выключает, F6 включает)"
         } elseif ($FrameGenKeys) {
@@ -160,6 +180,7 @@ if ($Dlss -ne 'off') {
             # генерацией по F6 и выключается по F5; у причала 21,8 кадра/с против 19,9 с Reflex с самого
             # старта (без готовой генерации 22,5-23,6).
             $settings.VICTORY_FRAMEGEN = '1'; $settings.VICTORY_FRAMEGEN_X = '0'; $settings.VICTORY_REFLEX_ALWAYS = '0'
+            $settings.VICTORY_FRAMEGEN_ROOM_RESERVE = '1'
             $settings.Remove('VICTORY_STREAMLINE_PRESENT')
             $dlssNote = "$Dlss; генерация кадров выключена (F6 - включить x2, F5 - выключить)"
         }
@@ -189,12 +210,8 @@ $settings.VICTORY_FILL_TITLE = '1'; $settings.VICTORY_PLACED_READS = '1'
 # выполняются <мимо защиты> через второй вид той же памяти, блок остаётся защищённым. Причал: 22,5-23,0
 # кадра/с против 21,7-22,7 в шести прогонах, поток подачи 31,5 мс работы на кадр вместо 34 (28.11.2026).
 $settings.VICTORY_COPY_BESIDE = '1'; $settings.VICTORY_STORE_BESIDE = '1'
-# Текстуры в общей памяти игры раннер, кроме слежения за записью, перечитывал и хешировал целиком раз в
-# 8 кадров <на всякий случай>: 30 МБ за кадр у причала, изменений при этом не находилось ни разу. Теперь
-# раз в 24 кадра (местная настройка VICTORY_TEXTURE_HASH_EVERY; 8 возвращает прежнее): ещё минус 2 мс
-# работы потока подачи на кадр. Чем это грозит: текстура, изменённая в обход слежения, обновится на
-# экране не через треть секунды, а через секунду.
-$settings.VICTORY_TEXTURE_HASH_EVERY = '24'
+# (До билда 0.19 здесь стоял VICTORY_TEXTURE_HASH_EVERY=24: текстуры в общей памяти перечитывались
+# целиком раз в 24 кадра. Основа Darner делает это раз в 64 кадра сама.)
 # Кнопка A на стартовом экране: раннер нажимает её сам (секунды от запуска).
 if (-not $NoStartKey) { $settings.VICTORY_KEYS = '12:Enter,15:Enter,18:Enter,21:Enter,24:Enter,27:Enter,30:Enter' }
 foreach ($k in $More.Keys) { $settings[$k] = $More[$k] }

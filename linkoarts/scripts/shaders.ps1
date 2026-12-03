@@ -6,7 +6,7 @@
 #   Подготовка шейдеров (один раз).cmd -Dry      ничего не запускает, только печатает
 param(
     [string]$Game = "",
-    [string]$Cache = "$env:LOCALAPPDATA\VIctory\cache-victory-nvidia-b5",
+    [string]$Cache = "$env:LOCALAPPDATA\VIctory\cache-victory-nvidia-b6",
     [switch]$Dry
 )
 . (Join-Path $PSScriptRoot "common.ps1")
@@ -36,6 +36,10 @@ Get-ChildItem Env:VICTORY_* -ErrorAction SilentlyContinue | ForEach-Object { Rem
 $env:VICTORY_CACHE_DIR = $Cache
 # NVIDIA исполняет волны в 32 полосы; под них шейдеры переводятся иначе, и кэш должен совпасть с игрой.
 if ($nvidia) { $env:VICTORY_HOST_WAVE = '32' }
+# Настройки, которые меняют сам перевод шейдеров и входят в ключ кэша, - те же, что у Играть.cmd (play.ps1).
+# Без них шейдеры переводились под другой ключ, и игра переводила их все заново прямо во время игры.
+$env:VICTORY_EARLY_DEPTH = '1'; $env:VICTORY_NAN_SCRUB = '1'; $env:VICTORY_BVH_MISS = '1'; $env:VICTORY_SAMPLED_MARKS = '0'
+$env:VICTORY_EXACT64 = '71883e40620a567a+7168dd781ca7efb9'
 Write-Host "Перевожу шейдеры игры в кэш: $Cache"
 Write-Host "Это займёт 2-5 минут, процессор будет загружен полностью. Каждая тысяча шейдеров - строка ниже."
 $started = Get-Date
