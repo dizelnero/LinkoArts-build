@@ -7246,6 +7246,38 @@ fn fill_is_titles(src: usize, len: usize) -> bool {
     on && len <= SMALL && (!crate::watch::landed_lately(src, len, 600) || crate::watch::written_since_taken(src, len))
 }
 
+/// Whether a copy at its place in a list ([`place`]) into bytes that flights in the air have
+/// declared written, but that no shader's write went into lately, is taken for the title's own:
+/// title memory takes it at submission, as with nothing in the air, and the steps of the
+/// submission that read its destination on the CPU do not wait for the flights
+/// (`DARNER_PLACED_TITLE=1`; off by default).
+///
+/// From mandy (ProjectLeonida/mandy 888a0819b and 37426fd9f, GPL-3.0, by NotRexed), where the
+/// title's ring of constants in the heap that skinning passes declare written as a whole made one
+/// fill a frame wait for every flight: 44-48 ms of a 100 ms frame at their save. Measured there
+/// (RTX 4060 Ti, Series X, switch turned every 20 s): median 73.9 ms a frame with it, 88.5
+/// without. Not measured in this build yet, hence off.
+///
+/// `declared`: whether a flight in the air declares the destination at all. Where none does,
+/// nothing in the air can write it, whatever landed there before (`DARNER_PLACED_UNDECLARED=0`:
+/// asked of every destination by what landed there lately).
+///
+/// The destination's reference is left as it is ([`place::Placed::prepare`]): it takes the
+/// bytes when this submission lands, so a flight ahead of it, whose snapshot holds the bytes
+/// from before the copy, finds them equal and puts nothing over the copy in title memory.
+///
+/// What can go wrong: a flight in the air whose shader does write those bytes, for the first
+/// time in 600 frames, lands after the copy was taken: title memory holds its bytes, not the
+/// copy's, until this submission lands (the card has them in the right order all along).
+fn placed_is_titles(dst: usize, len: usize, declared: bool) -> bool {
+    const SMALL: usize = 64 << 10;
+    static ON: OnceLock<bool> = OnceLock::new();
+    static UNDECLARED: OnceLock<bool> = OnceLock::new();
+    let on = *ON.get_or_init(|| std::env::var_os("DARNER_PLACED_TITLE").is_some_and(|v| v == "1"));
+    let undeclared = *UNDECLARED.get_or_init(|| std::env::var_os("DARNER_PLACED_UNDECLARED").is_none_or(|v| v != "0"));
+    on && len <= SMALL && ((!declared && undeclared) || !crate::watch::landed_lately(dst, len, 600))
+}
+
 /// Diagnostics: the waits for flights, by what waited, why it was not done
 /// on the card ([`card_steps`]), its bytes, and the declared write it lies
 /// in (start, bytes).
@@ -15546,12 +15578,27 @@ impl HostList {
                         crate::heap_marks::prep_wrote();
                     }
                     let free = !touches(air, p.src, p.src + p.len) && !touches(air, p.dst, p.dst + p.len);
+                    // Declared by flights, but the title's own by what has landed there
+                    // (`placed_is_titles`, `DARNER_PLACED_TITLE`).
+                    let titles = !free && p.titles(air);
                     batch.fill();
-                    if free {
+                    if free || titles {
                         batch.title_wrote(p.dst, p.len);
                     }
+                    if titles {
+                        static TAKEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                        let taken = TAKEN.fetch_add(1, Ordering::Relaxed) + 1;
+                        if taken.is_power_of_two() {
+                            tracing::info!(
+                                n = taken,
+                                dst = format_args!("{:#x}", p.dst),
+                                len = p.len,
+                                "a copy at its place taken for the title's own under flights' declared writes (DARNER_PLACED_TITLE)"
+                            );
+                        }
+                    }
                     let kept = batch.forwards.iter().any(|f| f.copy == (n, i));
-                    match p.prepare(free, kept) {
+                    match p.prepare(free, titles, kept) {
                         Some((bytes, true)) => {
                             if kept {
                                 batch.kept.push(((n, i), bytes.clone()));
