@@ -605,7 +605,7 @@ pub(crate) fn check_shown_early(submission: u64) {
                     submission
                 }
             };
-            flips.extend(slots.drain(..).map(|(heap, index, handle, key)| Flip { after, heap, index, handle, key, late }));
+            flips.extend(slots.drain(..).map(|(heap, index, handle, key)| Flip { after, heap, index, handle, key, late, force: false }));
             false
         });
     }

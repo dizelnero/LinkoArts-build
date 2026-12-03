@@ -3102,12 +3102,6 @@ pub(crate) fn framegen_kind() -> Option<&'static str> {
     }
 }
 
-/// Local: whether frame generation is asked for now (ready and not off): its present reads
-/// textures the next lists write, so it is not left to a thread of its own.
-pub(crate) fn framegen_asked() -> bool {
-    framegen_live() && framegen_wanted() != 0
-}
-
 /// Asks frame generation off (0) or for `times` frames shown for each one rendered (2..6;
 /// FSR 3 frame generation shows 2 for any of them), from the next present on.
 pub(crate) fn set_framegen(times: u32) {
