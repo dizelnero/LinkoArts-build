@@ -20365,7 +20365,7 @@ impl Meter {
         // LinkoArts: the window is named after this build and its number, not after the
         // title's own caption and the base (asked for on 2026-12-01). The number is the
         // build's, as in `linkoarts/linkoarts.json`: both change together at a release.
-        const BUILD_CAPTION: &str = "LinkoArts | v0.20";
+        const BUILD_CAPTION: &str = "LinkoArts | v0.21";
         // With frame generation showing more frames than are rendered, both rates. (The base's
         // own number, `start_notice::BUILD`, is in the log's first line: the caption names ours.)
         let text = match crate::streamline::shown_per_frame() {
