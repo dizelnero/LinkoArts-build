@@ -1,6 +1,47 @@
 **English** · [Русский ниже](#русский)
 
-A test build for NVIDIA cards with 8 GB.
+A test build for NVIDIA cards with 8 GB; from 0.21 AMD and Intel cards get memory settings of their own (not checked by us on those cards).
+
+> **0.21 adds the game's own graphics settings and Darner of 3-4 December.** At the same busy street,
+> "Medium" shows 48.7 frames a second with frame generation instead of 0.20's 40, and "Low" gives
+> 35.7 real frames a second: the first time over 30 on an RTX 4060 in the open world. Prepare the
+> shaders again (new cache folder `cache-victory-nvidia-b7`). The graphics choice is on the Mode tab
+> of LinkoArts Launcher 0.4.2; by hand: `Играть.cmd -Detail medium` (high, medium, low or potato).
+
+### New in 0.21
+
+- **The game's own graphics settings:** as the game has them (the default), High, Medium, Low,
+  Lowest. They are the game's quality settings (how far detailed models reach: about 525 / 380 / 145 /
+  100 m; small objects, cars in the distance, shadow resolution and cascades, volumetric light, trees,
+  grass), set in memory at the start; the game's files are not changed, and each place is compared
+  byte by byte before it is changed. The code is hingeowl's port to Darner of lobomfz/VIctory-xmem
+  (places found by ToLIManl/VIctory-Hydra), the presets are VIctory-xmem's.
+- **Darner of 3-4 December, 172 changes:** five shader translation optimisations on by default (its
+  authors measured the card's work 51.2 -> 46.4 ms a frame on an RTX 2080 Ti), NVIDIA Reflex, an old
+  pipeline library of another build skipped (it made the preparation 80 minutes long in a report),
+  the F1 menu with tabs, fixes.
+- **Small textures packed at 4 KiB steps on NVIDIA cards** (`DARNER_POOL_SMALL=auto`; our table had it
+  off): about 2.4 GB less on the card in Darner's measurement.
+- **AMD and Intel cards: memory settings of their own.** A player's RX 6600 XT logs on 0.20 showed the
+  memory settings made for 8 GB NVIDIA cards over the card's 5.7-6.7 GB budget after a few minutes,
+  3-12 frames a second. On those cards 0.21 leaves Darner's own budget-based lines, gives textures 75 %
+  of the budget, packs small textures and keeps no card side of every buffer copy. Launcher 0.4.2 and
+  `Играть.cmd` tell the card's maker. **Not checked by us on AMD or Intel.**
+- **Measured** on an RTX 4060 8 GB + Ryzen 5 7500F, 32 GB, DLSS Balanced with frame generation 2x, the
+  same busy street from the same save as 0.20, 5 minutes each:
+
+  | | Real fps | On screen | Card's work a frame | Frames over 100 ms |
+  |---|---|---|---|---|
+  | 0.20 | 20.1 | 40.0 | 40 ms | 39 |
+  | 0.21, as the game has it (played, a third more draws) | 19.2 | 38.4 | 45 ms | 3 |
+  | **0.21, Medium** | **24.4** | **48.7** | 33 ms | 2 |
+  | **0.21, Low** (window behind, frame generation not doubling) | **35.7** | 35.7 | 24 ms | 0 |
+
+  Frame generation doubles the frames only while the game's window is in front; behind another
+  window it shows the real frames, and the real frames are then about 10 % more.
+- **Not checked yet:** "as the game has it" standing still (that run was played), how each level
+  looks over a long play, AMD and Intel with 0.21, Windows 10. The shader preparation now ends at
+  about 25,770 shaders with about 210 that do not translate (196 before).
 
 > **0.20 stands on Darner, the new name of the base (VIctory-NVIDIA), with every change of the
 > LinkoArts build carried over.** The shaders must be prepared again (a new translator, cache folder
@@ -157,19 +198,60 @@ build, checks it and starts it, and its Changes tab can go back to the previous 
 By hand:
 
 1. Unpack all of `LinkoArts-build.zip` into the game's folder, next to `Game`.
-2. Once: `Подготовка шейдеров (один раз).cmd` (Prepare shaders). **Needed again after every earlier build, 0.15 too.**
+2. Once: `Подготовка шейдеров (один раз).cmd` (Prepare shaders). **Needed again after every earlier build, 0.20 too.**
 3. Optional, once: `Скачать DLSS (один раз).cmd` (Download DLSS).
 4. `Играть.cmd` (Play).
 
 The English how-to is [linkoarts/HOW-TO-RUN.en.md](https://github.com/linkoovosh/LinkoArts-build/blob/main/linkoarts/HOW-TO-RUN.en.md); the manual inside the archive is in Russian.
 
-The archive contains no game files and no NVIDIA files. The runner `runner\LinkoArts-VI.exe` is built from this repository's source at this tag (base commit `e1251c31` plus the local changes); the file is not signed.
+The archive contains no game files and no NVIDIA files. The runner `runner\LinkoArts-VI.exe` is built from this repository's source at this tag (Darner `f3840d73d` plus the local changes); the file is not signed.
 
 ---
 
 ## Русский
 
-Тестовый билд для видеокарт NVIDIA с 8 ГБ.
+Тестовый билд для видеокарт NVIDIA с 8 ГБ; с 0.21 у карт AMD и Intel свои настройки видеопамяти (на этих картах мы не проверяли).
+
+> **0.21 — это настройки графики самой игры и Darner от 3–4 декабря.** На той же оживлённой улице
+> «Среднее» показывает 48,7 кадра в секунду с генерацией вместо 40 у 0.20, а «Низкое» даёт 35,7
+> настоящих кадра — впервые больше 30 на RTX 4060 в открытом мире. Шейдеры нужно подготовить заново
+> (новая папка кэша `cache-victory-nvidia-b7`). Выбор графики — на вкладке «Режим» LinkoArts Launcher
+> 0.4.2; вручную: `Играть.cmd -Detail medium` (high, medium, low или potato).
+
+### Что нового в 0.21
+
+- **Настройки графики самой игры:** как в игре (по умолчанию), «Высокое», «Среднее», «Низкое»,
+  «Минимум». Это собственные настройки качества игры (дальность детальных моделей: около 525 / 380 / 145
+  / 100 м; мелкие объекты, машины вдали, разрешение и каскады теней, объёмный свет, деревья, трава); они
+  ставятся в памяти при запуске, файлы игры не меняются, каждое место перед правкой сверяется побайтно.
+  Код — перенос hingeowl на Darner из lobomfz/VIctory-xmem (места нашёл ToLIManl/VIctory-Hydra),
+  пресеты — VIctory-xmem.
+- **Darner от 3–4 декабря, 172 правки:** пять оптимизаций перевода шейдеров включены по умолчанию (у
+  авторов работа видеокарты 51,2 → 46,4 мс на кадр на RTX 2080 Ti), NVIDIA Reflex, старая библиотека
+  конвейеров чужой сборки пропускается (в одном отчёте из-за неё подготовка шла 80 минут), меню F1 со
+  вкладками, исправления.
+- **Мелкие текстуры упаковываются шагом 4 КБ на картах NVIDIA** (`DARNER_POOL_SMALL=auto`; в нашей
+  таблице было выключено): по замеру Darner около 2,4 ГБ видеопамяти в запасе.
+- **Свои настройки видеопамяти для AMD и Intel.** Логи игрока с RX 6600 XT на 0.20 показали: настройки
+  памяти, сделанные под 8 ГБ NVIDIA, через несколько минут выходили за бюджет карты в 5,7–6,7 ГБ,
+  3–12 кадров в секунду. На таких картах 0.21 оставляет расчёт Darner по бюджету, отдаёт текстурам 75 %
+  бюджета, упаковывает мелкие текстуры и не держит на карте копию каждого буфера. Производителя карты
+  определяют лаунчер 0.4.2 и `Играть.cmd`. **На AMD и Intel мы не проверяли.**
+- **Замер** на RTX 4060 8 ГБ + Ryzen 5 7500F, 32 ГБ, DLSS «Баланс» с генерацией кадров ×2, та же
+  оживлённая улица с того же сохранения, что у 0.20, по 5 минут:
+
+  | | Настоящих к/с | На экране | Работа видеокарты на кадр | Кадров дольше 100 мс |
+  |---|---|---|---|---|
+  | 0.20 | 20,1 | 40,0 | 40 мс | 39 |
+  | 0.21, как в игре (играли, объектов на треть больше) | 19,2 | 38,4 | 45 мс | 3 |
+  | **0.21, «Среднее»** | **24,4** | **48,7** | 33 мс | 2 |
+  | **0.21, «Низкое»** (окно в фоне, генерация не удваивала) | **35,7** | 35,7 | 24 мс | 0 |
+
+  Генерация удваивает кадры, только пока окно игры активно; за другим окном показываются настоящие
+  кадры, и их тогда примерно на 10 % больше.
+- **Ещё не проверено:** «как в игре» на месте (тот прогон был с игрой), как выглядит каждый уровень в
+  долгой игре, AMD и Intel на 0.21, Windows 10. Подготовка шейдеров теперь заканчивается примерно на
+  25 770 шейдерах, из них около 210 не переводятся (раньше 196).
 
 > **0.20 стоит на Darner — новом имени основы (VIctory-NVIDIA), со всеми правками LinkoArts
 > build.** Шейдеры нужно подготовить заново (новый переводчик, папка кэша `cache-victory-nvidia-b6`).
@@ -325,10 +407,10 @@ The archive contains no game files and no NVIDIA files. The runner `runner\Linko
 Вручную:
 
 1. Распакуйте `LinkoArts-build.zip` целиком в папку игры, рядом с папкой `Game`.
-2. Один раз: «Подготовка шейдеров (один раз).cmd». **Нужно заново после любого прежнего билда, и после 0.15 тоже.**
+2. Один раз: «Подготовка шейдеров (один раз).cmd». **Нужно заново после любого прежнего билда, и после 0.20 тоже.**
 3. По желанию один раз: «Скачать DLSS (один раз).cmd».
 4. «Играть.cmd».
 
 Подробности — в `README.md` и `КАК ЗАПУСТИТЬ.txt` внутри архива.
 
-В архиве нет файлов игры и файлов NVIDIA. Раннер `runner\LinkoArts-VI.exe` собран из исходников этого репозитория по этому тегу (коммит основы `e1251c31` + местные правки); файл не подписан.
+В архиве нет файлов игры и файлов NVIDIA. Раннер `runner\LinkoArts-VI.exe` собран из исходников этого репозитория по этому тегу (Darner `f3840d73d` + местные правки); файл не подписан.

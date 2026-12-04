@@ -1,14 +1,22 @@
-﻿LinkoArts build 0.20 (тестовый) - ИСХОДНИКИ РАННЕРА (runner\LinkoArts-VI.exe)
+﻿LinkoArts build 0.21 (тестовый) - ИСХОДНИКИ РАННЕРА (runner\LinkoArts-VI.exe)
 =======================================================================
 Лицензия: GPL-3.0-or-later (файл LICENSE в корне пакета). Игры и файлов NVIDIA здесь нет.
 
 Откуда:   https://git.gtahub.st/TrustNo1/Darner  (Darner - новое имя VIctory-NVIDIA trustno1-coder)
-Основа:   Darner, коммит 4a92569fb (после его выпуска v2026.12.02.02); до билда 0.18 - VIctory-NVIDIA
+Основа:   Darner, коммит f3840d73d (main от 04.12.2026); в 0.20 - 4a92569fb; до билда 0.18 - VIctory-NVIDIA
           v2026.11.30.03, коммит e1251c3199465565147711887351d80359162bb0
-Здесь:    https://github.com/linkoovosh/LinkoArts-build, тег v0.20 - основа вместе со всеми местными правками
+Здесь:    https://github.com/linkoovosh/LinkoArts-build, тег v0.21 - основа вместе со всеми местными правками
 Снимок:   LinkoArts-build-<коммит>.zip  - весь исходный код этого тега (git archive), из него собран раннер
-Правки отдельно от основы: в репозитории, git diff 4a92569f v0.20 -- crates apps
+Правки отдельно от основы: в репозитории, git diff f3840d73d v0.21 -- crates apps
 
+БИЛД 0.21 - это билд 0.20 со слиянием Darner f3840d73d (172 коммита от 3-4.12.2026: оптимизации перевода
+шейдеров MOVREL_WATERFALL, LICM_CBUF, SHADER_OPT=511, NVIDIA Reflex, пропуск чужой библиотеки конвейеров,
+меню F1 со вкладками) и с настройками графики игры: crates/darner-loader/src/detail.rs - коммит hingeowl
+c3d1a3c83 (перенос lobomfz/VIctory-xmem df5e8089 + 95966c7d; места - ToLIManl/VIctory-Hydra ecbd78be7)
+с исправлениями VIctory-xmem 62bb91e6 и 933f7adab; таблица: шаги detail high/medium/low/potato по
+presets/*.conf VIctory-xmem, VICTORY_POOL_SMALL=auto, шаг vendor amd/intel (без жёстких настроек памяти под
+NVIDIA и VICTORY_CARD_ALL, текстурам 75 %, POOL_SMALL=1), кэш b7. Свои правки слияния: ключевые настройки
+кэша шейдеров - список Darner и две наши (61), F5/F6 рядом с Q/E меню F1, тест клавиш Darner под раскладку GTA V.
 БИЛД 0.20 - это LinkoArts build на Darner: ветка darner этого репозитория, слияние Darner 4a92569f (его
 история начинается одним коммитом «as of 2026-12-01», совпадающим с историей GitHub после e1251c31 до 39
 строк) со всеми местными правками. Где основа решила то же иначе, взята её правка: индекс буферов
@@ -158,7 +166,7 @@ VICTORY_KEYS_FILE. Замер 02.12.2026, причал, RTX 4060: 24,2-24,4 ка
   crates/darner-shader/src/emit/waterfall_tests.rs     |   1 +
   crates/darner-shader/src/emit/wave64_tests.rs        |   1 +
 
-Сборка этого exe: GitHub Actions, сценарий .github\workflows\runner.yml этого репозитория, из тега v0.20,
+Сборка этого exe: GitHub Actions, сценарий .github\workflows\runner.yml этого репозитория, из тега v0.21,
 release, Rust как в rust-toolchain.toml:
   cargo build --release --locked -p darner
 Коммит, ссылка на сборку и SHA-256 exe дописаны в конец этого файла в архиве (sources\SOURCES.txt)

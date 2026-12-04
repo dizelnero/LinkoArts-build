@@ -4,11 +4,11 @@
 
 **A build of Darner (the new name of VIctory-NVIDIA) for ordinary PCs: NVIDIA cards with 8 GB, and AMD cards from build 0.21. Its own launcher picks the settings for your PC.**
 
-Latest release: **test build 0.20** (2026-12-04) and **LinkoArts Launcher 0.4.1**. In the works: build **0.21** and launcher **0.4.2**.
+Latest release: **test build 0.21** (2026-12-05) and **LinkoArts Launcher 0.4.2**. On an RTX 4060 the game's graphics at Medium give **48.7 frames a second on screen** (40 before), at Low **35.7 real frames**.
 
 ![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
-![build](https://img.shields.io/badge/build-0.20%20test-orange)
-![launcher](https://img.shields.io/badge/launcher-0.4.1-6f42c1)
+![build](https://img.shields.io/badge/build-0.21%20test-orange)
+![launcher](https://img.shields.io/badge/launcher-0.4.2-6f42c1)
 ![gpu](https://img.shields.io/badge/GPU-NVIDIA%20RTX%208%20GB%20·%20AMD%20from%200.21-76b900)
 ![os](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)
 
@@ -25,7 +25,7 @@ project is not affiliated with or endorsed by the game's developer or publisher,
 2. Our build's **Overview** tab has a step-by-step guide: install the build, show where the game
    is, get NVIDIA's files, set the page file, prepare the shaders. Below it, "Something does not
    work?" answers the common questions.
-3. On the **Mode** tab pick the set marked "Suits your PC" and press **Play**.
+3. On the **Mode** tab press **Apply the recommendation** (a set and the game's graphics for your PC), then **Play**.
 
 **You need:**
 
@@ -51,30 +51,35 @@ into the game's folder, run "Подготовка шейдеров (один р�
 
 All figures are real frames measured on one PC: RTX 4060 8 GB, Ryzen 5 7500F, 32 GB, Windows 11.
 
-| What | Frames a second |
-|---|---|
-| 0.20, a busy street, one save, DLSS balanced + frame generation 2x | **15-21 real**, about twice that on screen |
-| 0.18, the same place and settings | 16-22: the same |
-| 0.10-0.17, the dock by script, DLSS balanced, no frame generation | **24-25** |
+A busy street, the same save, DLSS balanced + frame generation 2x, 5 minutes each:
 
-- **0.20 is not faster than 0.18, but lighter on the PC.** The CPU prepares a frame in 16-20 ms
-  instead of 22-29, and with frame generation 2x the video memory never overflows (0.18 had 4,458
-  NVIDIA warnings in one run).
-- **The limit.** On the street the RTX 4060 is busy 94 % of the time: 41 ms of card work in a
-  50 ms frame. No build has 30 real frames in the open world on a card like this today; more than
-  30 on screen comes only from frame generation.
+| Build and game graphics | Real fps | On screen | Card's work a frame |
+|---|---|---|---|
+| 0.20 | 20.1 | 40.0 | 40 ms |
+| 0.21, as the game has it (played, a third more draws) | 19.2 | 38.4 | 45 ms |
+| **0.21, Medium** | **24.4** | **48.7** | 33 ms |
+| **0.21, Low** (window behind, frame generation not doubling) | **35.7** | 35.7 | 24 ms |
+
+At the dock by script, DLSS balanced, no frame generation, builds 0.10-0.17 gave 24-25 real.
+
+- **The limit.** The RTX 4060 is busy 92-95 % of the time: more frames come only from less work for
+  the card. That is what 0.21's game graphics do: at Low, for the first time, more than 30 real frames
+  in the open world, at the cost of nearer model pop-in (about 145 m) and plainer shadows.
+- **Frame generation doubles the frames only while the game's window is in front.** Behind another
+  window it shows the real frames, and those are then about 10 % more.
 - **The first 1-3 minutes** after new shaders can dip and freeze for up to 20 seconds while the
   driver builds its pipelines. Then it is smoother.
 - **AMD.** A player's first report: RX 6600 XT 8 GB, Ryzen 5 5500, build 0.20. The game runs, but
   after a few minutes the video memory overflowed: with 8 GB AMD gives the game about 5.7-6.7 GB,
   less than NVIDIA, and 0.20's memory settings are made for NVIDIA. Frames fell to 6-12. 0.21 has
-  memory settings of its own for AMD; how much they help is not known yet.
+  memory settings of its own for AMD and Intel, and the launcher suggests Low graphics for them; how
+  much that helps is not known yet. If you play on AMD, send a log.
 
 ---
 
 ## What is new
 
-### 0.21 — in the works, not released
+### 0.21 — 2026-12-05
 
 - **Darner of 3-4 December, 172 changes:**
   - five shader translation optimisations: on its authors' RTX 2080 Ti the card's work went from
@@ -93,7 +98,7 @@ All figures are real frames measured on one PC: RTX 4060 8 GB, Ryzen 5 7500F, 32
   - tells NVIDIA, AMD and Intel apart;
   - shows "Recommended for your PC" (a set and the game's graphics) with "Apply".
 
-0.21 is not measured on our PC yet. It comes out after the test runs, with honest figures.
+The measurements are in the table above. Not checked yet: "as the game has it" standing still, AMD and Intel with 0.21, Windows 10.
 
 ### 0.20 — 2026-12-04
 
@@ -182,7 +187,7 @@ the release's.
 |---|---|
 | `linkoarts/` | the build's package: the launch table, `.cmd` files, scripts, guides, the list of changes |
 | `crates/`, `apps/`, `xtask/` | the runner's source: Darner with our changes |
-| branch `main` | the latest state: now the work on 0.21 |
+| branch `main` | the latest state: release 0.21 and what comes after it |
 | branch [`darner`](../../tree/darner) | the same; GitHub compiles and tests it on every push |
 | branch [`launcher`](../../tree/launcher) | LinkoArts Launcher's source (a history of its own) |
 | branches `next`, `rc-*` | earlier builds on VIctory-NVIDIA, kept for history |
