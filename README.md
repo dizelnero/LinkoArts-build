@@ -2,7 +2,6 @@
 
 **English** · [Русский](README.ru.md)
 
-**A build of Darner (the new name of VIctory-NVIDIA) for ordinary PCs: NVIDIA cards with 8 GB, and AMD cards from build 0.21. Its own launcher picks the settings for your PC.**
 
 Latest release: **test build 0.20** (2026-12-04) and **LinkoArts Launcher 0.4.1**. In the works: build **0.21** and launcher **0.4.2**.
 
