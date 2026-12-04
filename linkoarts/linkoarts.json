@@ -369,7 +369,8 @@
       "unset": [
         "VICTORY_CARD_WINDOWS_MB",
         "VICTORY_CARD_ROOM_FOR_TARGETS_MB",
-        "VICTORY_TEXTURE_SOFT_MB"
+        "VICTORY_TEXTURE_SOFT_MB",
+        "VICTORY_CARD_ALL"
       ],
       "set": {
         "VICTORY_TEXTURE_ROOM_PERCENT": "75",
