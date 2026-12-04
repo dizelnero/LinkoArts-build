@@ -203,6 +203,19 @@ if ($Dlss -ne 'off') {
     }
 }
 foreach ($k in $memory.Keys) { $settings[$k] = $memory[$k] }
+# С билда 0.21: карта не NVIDIA (AMD, Intel) - шаги "vendor" из linkoarts.json, как их ставит лаунчер.
+# AMD на 8 ГБ отдаёт игре около 5,7 ГБ: настройки памяти под NVIDIA переполняли её через несколько минут.
+$names = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.AdapterCompatibility)" })
+$vendor = if ($names -match 'NVIDIA') { 'nvidia' } elseif ($names -match 'AMD|Radeon|Advanced Micro') { 'amd' } elseif ($names -match 'Intel') { 'intel' } else { 'unknown' }
+if ($vendor -ne 'nvidia') {
+    $table = Join-Path $PSScriptRoot '..\linkoarts.json'
+    if (Test-Path -LiteralPath $table) {
+        foreach ($step in ((Get-Content -LiteralPath $table -Raw -Encoding UTF8 | ConvertFrom-Json).steps | Where-Object { $_.when.vendor -and @($_.when.vendor) -contains $vendor })) {
+            foreach ($n in @($step.unset)) { if ($n) { $settings.Remove($n) } }
+            foreach ($p in $step.set.PSObject.Properties) { $settings[$p.Name] = [string]$p.Value }
+        }
+    }
+}
 # Тяжёлые сцены (10-12 тысяч отрисовок): без остановок подачи команд на 30 мс за кадр.
 #  - игра копирует на карте 32-560 байт и тут же читает их как константы следующих отрисовок; раннер
 #    читал такие константы заранее и поэтому ждал видеокарту. Теперь они читаются на месте

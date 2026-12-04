@@ -358,6 +358,23 @@
       "set": {
         "VICTORY_TEXTURE_ROOM_PERCENT": "86"
       }
+    },
+    {
+      "when": {
+        "vendor": [
+          "amd",
+          "intel"
+        ]
+      },
+      "unset": [
+        "VICTORY_CARD_WINDOWS_MB",
+        "VICTORY_CARD_ROOM_FOR_TARGETS_MB",
+        "VICTORY_TEXTURE_SOFT_MB"
+      ],
+      "set": {
+        "VICTORY_TEXTURE_ROOM_PERCENT": "75",
+        "VICTORY_POOL_SMALL": "1"
+      }
     }
   ]
 }
