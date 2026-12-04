@@ -1,4 +1,4 @@
-﻿//! The title's level-of-detail and culling settings, overridden at load
+//! The title's level-of-detail and culling settings, overridden at load
 //! (`DARNER_LOD_SCALE`, `DARNER_SMALL_CULL`, `DARNER_VEHICLE_LOD_BIAS`;
 //! each off without it): fewer and cheaper draws for the submitting thread.
 //!
@@ -329,7 +329,7 @@ fn asked(var: &str, range: std::ops::RangeInclusive<f32>) -> Option<f32> {
     let value = parse(&spec, range.clone());
     if value.is_none() && !is_off(&spec) {
         eprintln!(
-            "VIctory: {var}={spec}: expected {} to {}, or 0/off for the title's own",
+            "Darner: {var}={spec}: expected {} to {}, or 0/off for the title's own",
             range.start(),
             range.end()
         );
@@ -357,7 +357,7 @@ pub(crate) fn asked_lod_scale() -> Option<f32> {
     asked("DARNER_LOD_SCALE", 0.05..=1.0)
 }
 
-/// `DARNER_SMALL_CULL=<t>`, 0.25 to 16 (the title's own 1.0; Hydra's
+/// `DARNER_SMALL_CULL=<t>`, 0.25 to 128 (the title's own 1.0; Hydra's
 /// preset: 2.5, then 3.5).
 pub(crate) fn asked_small_cull() -> Option<f32> {
     asked("DARNER_SMALL_CULL", 0.25..=128.0)
@@ -375,7 +375,7 @@ pub(crate) fn asked_vehicle_lod_bias() -> Option<f32> {
 #[cfg(windows)]
 fn hold(base: usize, held: Vec<(usize, f32)>) {
     let spawned = std::thread::Builder::new()
-        .name("victory-lod".into())
+        .name("darner-lod".into())
         .spawn(move || {
             let mut said = 0;
             loop {
@@ -650,7 +650,7 @@ pub unsafe fn apply_asked(base: usize, size: usize) {
     if let Some(scale) = std::env::var("DARNER_WORLD_DIST_SCALE")
         .ok()
         .and_then(|s| s.trim().parse::<f32>().ok())
-        .filter(|s| s.is_finite() && (0.05..1.0).contains(s))
+        .filter(|s| s.is_finite() && (0.05..=1.0).contains(s))
     {
         let table_disp =
             (WORLD_LOD_TABLE_RVA as i64 - (WORLD_LOD_DIST_SCALE.at + 26) as i64) as i32;
