@@ -5628,22 +5628,24 @@ mod tests {
 
     #[test]
     fn a_key_bound_to_a_button_does_not_also_drive_its_trigger_or_stick() {
-        let keys = vec![key(b'C'), key(b'Z'), key(b'W'), key(b'I')];
+        // LinkoArts: the right trigger is X in GTA V's layout (C looks back), so X stands where
+        // Darner's test has C.
+        let keys = vec![key(b'X'), key(b'Z'), key(b'W'), key(b'I')];
         let stock = stand_in_pad(&keys, VehicleSeat::None, None);
         assert_eq!((stock.left_trigger, stock.right_trigger), (1.0, 1.0));
         assert_eq!((stock.left_y, stock.right_y), (1.0, 1.0));
-        // C and I bound to buttons: their trigger and stick are let go, Z and W stay.
-        let bound = [(b'C', B), (b'I', X)];
+        // X and I bound to buttons: their trigger and stick are let go, Z and W stay.
+        let bound = [(b'X', B), (b'I', X)];
         for seat in [VehicleSeat::None, VehicleSeat::Passenger] {
             let pad = stand_in_pad(&keys, seat, Some(&bound));
             assert_eq!(pad.buttons & (B | X), B | X);
             assert_eq!((pad.left_trigger, pad.right_trigger), (1.0, 0.0));
             assert_eq!((pad.left_y, pad.right_y), (1.0, 0.0));
         }
-        // At the wheel W is the gas, whatever C is bound to.
-        let pad = stand_in_pad(&[key(b'C'), key(b'W')], VehicleSeat::Driver, Some(&bound));
+        // At the wheel W is the gas, whatever X is bound to.
+        let pad = stand_in_pad(&[key(b'X'), key(b'W')], VehicleSeat::Driver, Some(&bound));
         assert_eq!(pad.right_trigger, 1.0);
-        let pad = stand_in_pad(&[key(b'C')], VehicleSeat::Driver, Some(&bound));
+        let pad = stand_in_pad(&[key(b'X')], VehicleSeat::Driver, Some(&bound));
         assert_eq!((pad.right_trigger, pad.buttons), (0.0, B));
     }
 
