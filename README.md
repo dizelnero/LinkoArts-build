@@ -2,7 +2,6 @@
 
 **English** · [Русский](README.ru.md)
 
-**A build of Darner (the new name of VIctory-NVIDIA) for ordinary PCs: NVIDIA cards with 8 GB, and AMD cards from build 0.21. Its own launcher picks the settings for your PC.**
 
 Latest release: **test build 0.21** (2026-12-05) and **LinkoArts Launcher 0.4.2**. On an RTX 4060 the game's graphics at Medium give **48.7 frames a second on screen** (40 before), at Low **35.7 real frames**.
 
