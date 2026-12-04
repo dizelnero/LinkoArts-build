@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "build": "0.20",
+  "build": "0.21",
   "runner": "runner/LinkoArts-VI.exe",
   "args": [
     "run",
@@ -9,7 +9,7 @@
     "series-s",
     "--execute"
   ],
-  "cache": "cache-victory-nvidia-b6",
+  "cache": "cache-victory-nvidia-b7",
   "data": "data-coolfox",
   "nvidia": "nvidia-sdk/Streamline/bin/x64",
   "leave_out": {
@@ -104,7 +104,7 @@
         "VICTORY_LEVELS_ON_DEMAND": "0",
         "VICTORY_PRELUDE_UPLOADS": "1",
         "VICTORY_SHOW_NEW_LATER": "1",
-        "VICTORY_POOL_SMALL": "0",
+        "VICTORY_POOL_SMALL": "auto",
         "VICTORY_TABLED_REREAD": "1",
         "VICTORY_QUEUE_HOST_TEXTURES": "0",
         "VICTORY_HEAP_SYNC_FIRST": "1",
@@ -243,6 +243,83 @@
       },
       "set": {
         "VICTORY_KEYS": "12:Enter,15:Enter,18:Enter,21:Enter,24:Enter,27:Enter,30:Enter"
+      }
+    },
+    {
+      "when": {
+        "detail": "high"
+      },
+      "set": {
+        "VICTORY_LOD_SCALE": "0.5",
+        "VICTORY_SMALL_CULL": "2.5",
+        "VICTORY_VEHICLE_LOD_BIAS": "0.5",
+        "VICTORY_LOW_SHADOWS": "1024",
+        "VICTORY_SHADOW_CASCADES": "2",
+        "VICTORY_VOLUMETRIC_QUALITY": "3",
+        "VICTORY_TREE_QUALITY": "3",
+        "VICTORY_WORLD_DIST_SCALE": "0.8"
+      }
+    },
+    {
+      "when": {
+        "detail": "medium"
+      },
+      "set": {
+        "VICTORY_LOD_SCALE": "0.35",
+        "VICTORY_SMALL_CULL": "5.0",
+        "VICTORY_VEHICLE_LOD_BIAS": "1.5",
+        "VICTORY_LOW_SHADOWS": "1024",
+        "VICTORY_SHADOW_CASCADES": "2",
+        "VICTORY_LOW_VOLUMETRIC": "1",
+        "VICTORY_VOLUMETRIC_QUALITY": "2",
+        "VICTORY_TREE_QUALITY": "2",
+        "VICTORY_WORLD_DIST_SCALE": "0.45"
+      }
+    },
+    {
+      "when": {
+        "detail": "low"
+      },
+      "set": {
+        "VICTORY_LOD_SCALE": "0.10",
+        "VICTORY_SMALL_CULL": "12.0",
+        "VICTORY_VEHICLE_LOD_BIAS": "2.5",
+        "VICTORY_LOW_SHADOWS": "768",
+        "VICTORY_SHADOW_CASCADES": "1",
+        "VICTORY_SHADOW_DIST": "low",
+        "VICTORY_GRASS_SHADOWS": "0",
+        "VICTORY_SHADOW_EXTRAS": "0",
+        "VICTORY_LOW_VOLUMETRIC": "1",
+        "VICTORY_VOLUMETRIC_QUALITY": "1",
+        "VICTORY_TREE_QUALITY": "1",
+        "VICTORY_TREE_TESS": "0",
+        "VICTORY_FOLIAGE_TIER": "0",
+        "VICTORY_TESS_LOW": "1",
+        "VICTORY_ITER_TIER": "0",
+        "VICTORY_WORLD_DIST_SCALE": "0.35"
+      }
+    },
+    {
+      "when": {
+        "detail": "potato"
+      },
+      "set": {
+        "VICTORY_LOD_SCALE": "0.05",
+        "VICTORY_SMALL_CULL": "16.0",
+        "VICTORY_VEHICLE_LOD_BIAS": "4.0",
+        "VICTORY_LOW_SHADOWS": "512",
+        "VICTORY_SHADOW_CASCADES": "1",
+        "VICTORY_SHADOW_DIST": "low",
+        "VICTORY_GRASS_SHADOWS": "0",
+        "VICTORY_SHADOW_EXTRAS": "0",
+        "VICTORY_LOW_VOLUMETRIC": "1",
+        "VICTORY_VOLUMETRIC_QUALITY": "0",
+        "VICTORY_TREE_QUALITY": "0",
+        "VICTORY_TREE_TESS": "0",
+        "VICTORY_FOLIAGE_TIER": "0",
+        "VICTORY_TESS_LOW": "1",
+        "VICTORY_ITER_TIER": "0",
+        "VICTORY_WORLD_DIST_SCALE": "0.25"
       }
     },
     {

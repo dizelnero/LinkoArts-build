@@ -1,4 +1,4 @@
-﻿# LinkoArts build, тестовый билд 0.20. Запуск игры на раннере из папки runner (сборка Darner, нового имени
+﻿# LinkoArts build, тестовый билд 0.21. Запуск игры на раннере из папки runner (сборка Darner, нового имени
 # VIctory-NVIDIA, с местными правками; исходники и перечень правок - в папке sources). Настройки - те,
 # что измерены 28.11.2026 на Ryzen 5 7500F + RTX 4060 8 ГБ: профиль Series S, без лишних проходов.
 #
@@ -13,6 +13,7 @@
 #   Играть.cmd -NoMouse            без захвата мыши (например, с геймпадом); -Mouse - то же, что по умолчанию
 #   Играть.cmd -Skinning -Rays     вернуть отключённые проходы (медленнее)
 #   Играть.cmd -LessShadows        не рисовать второй и третий квадрат карты теней солнца (быстрее на 1,5-2 кадра/с)
+#   Играть.cmd -Detail low         настройки графики самой игры: high, medium, low, potato (по умолчанию - как в игре)
 #   Играть.cmd -NoPanel            без панели с цифрами (F3 всё равно её показывает)
 #   Играть.cmd -Game "D:\...\game_scarlett_master.exe"
 #
@@ -24,7 +25,7 @@
 # В игре на RTX 4060 с этими настройками: 23-24 кадра/с в лёгких сценах, 16-17 в самых тяжёлых.
 param(
     [string]$Game = "",
-    [string]$Cache = "$env:LOCALAPPDATA\VIctory\cache-victory-nvidia-b6",
+    [string]$Cache = "$env:LOCALAPPDATA\VIctory\cache-victory-nvidia-b7",
     [string]$Data = "$env:LOCALAPPDATA\VIctory\data-coolfox",
     [string]$Log = "$env:TEMP\victory-nvidia.log",
     # DLSS вместо собственного апскейлера игры (нужны файлы NVIDIA: <Скачать DLSS (один раз).cmd>).
@@ -47,6 +48,10 @@ param(
     # отрисовок кадра. Без них на причале 19,8-21,3 кадра/с против 17,3-20,0 (две серии замеров); ближние
     # тени (первый квадрат) остаются, тени на средней дальности пропадают.
     [switch]$LessShadows,
+    # С билда 0.21: настройки графики самой игры (дальность детальных моделей, мелкие объекты, машины,
+    # тени, объёмный свет, деревья, трава), ставятся в памяти при запуске, файлы игры не меняются.
+    # Значения - шаги "detail" из linkoarts.json (пресеты lobomfz/VIctory-xmem). Пусто - как в игре.
+    [ValidateSet('', 'high', 'medium', 'low', 'potato')][string]$Detail = '',
     [switch]$Mouse,
     [ValidateRange(0, 1000)][int]$Fps = 0,
     [switch]$NoPanel,
@@ -86,7 +91,7 @@ $settings = [ordered]@{
     VICTORY_SOFT_VIEWS = 'copies'
     VICTORY_TEXTURE_POOL = '1'; VICTORY_RIPE_BLOCKS = '0'; VICTORY_TEXTURE_NO_WAIT = '1'; VICTORY_TEXTURE_CATCHUP = '1'
     VICTORY_TEXTURE_STAGE_MS = '16'; VICTORY_LEVELS_ON_DEMAND = '0'
-    VICTORY_PRELUDE_UPLOADS = '1'; VICTORY_SHOW_NEW_LATER = '1'; VICTORY_POOL_SMALL = '0'; VICTORY_TABLED_REREAD = '1'
+    VICTORY_PRELUDE_UPLOADS = '1'; VICTORY_SHOW_NEW_LATER = '1'; VICTORY_POOL_SMALL = 'auto'; VICTORY_TABLED_REREAD = '1'
     VICTORY_QUEUE_HOST_TEXTURES = '0'
     VICTORY_HEAP_SYNC_FIRST = '1'; VICTORY_SYNC_IN_PLACE = '1'; VICTORY_SPANS_QUICK = '1'; VICTORY_SYNC_FINE = '1'
     VICTORY_HEAP_SYNC_AT_SUBMIT = '1'
@@ -145,6 +150,12 @@ if (-not $NoPanel) { $settings.VICTORY_PANEL = '1' }
 # F9 в игре отпускает и снова захватывает её; -NoMouse - без захвата (например, с геймпадом).
 if (-not $NoMouse) { $settings.VICTORY_MOUSE_CAPTURE = '1' }
 if ($LessShadows) { $settings.VICTORY_NO_CASCADES = '1,2' }
+if ($Detail) {
+    $table = Join-Path $PSScriptRoot '..\linkoarts.json'
+    $step = if (Test-Path -LiteralPath $table) { (Get-Content -LiteralPath $table -Raw -Encoding UTF8 | ConvertFrom-Json).steps | Where-Object { $_.when.detail -eq $Detail } | Select-Object -First 1 }
+    if ($step) { foreach ($p in $step.set.PSObject.Properties) { $settings[$p.Name] = [string]$p.Value } }
+    else { Write-Host "Нет шага detail=$Detail в $table - графика как в игре." -ForegroundColor Yellow }
+}
 # DLSS: только если файлы NVIDIA на месте; иначе игра идёт со своим апскейлером, как раньше.
 $dlssNote = 'выключен'
 if ($Dlss -ne 'off') {
