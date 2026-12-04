@@ -271,8 +271,13 @@ pub fn run(
     jobs: Option<usize>,
 ) -> Result<()> {
     // Dumped shaders and validator reports are game-derived (rule #1).
-    if let Some(dir) = std::env::var_os("DARNER_EMIT_DUMP") {
+    for dir in ["DARNER_EMIT_DUMP", "DARNER_FAIL_DUMP"].into_iter().filter_map(std::env::var_os) {
         darner_core::ensure_outside_repo(Path::new(&dir))?;
+    }
+    if let Ok(spec) = std::env::var("DARNER_DUMP_MATCH")
+        && let Some((dir, _)) = spec.split_once(';')
+    {
+        darner_core::ensure_outside_repo(Path::new(dir))?;
     }
     let paths = crate::default_paths(paths)?;
     // `DARNER_HOST_MAX_WAVE=32`: translate as for a host whose waves have
@@ -549,7 +554,7 @@ fn precompile_visits_each_source_once_and_singletons_stay_on_the_caller() {
 
 /// `precompile`'s progress: the file being worked on out of all of them, and the bytes of
 /// the files before it out of all their bytes.
-fn progress_line(shaders: usize, at: (usize, usize, u64, u64), secs: f64) -> String {
+pub(crate) fn progress_line(shaders: usize, at: (usize, usize, u64, u64), secs: f64) -> String {
     let (file, files, bytes_before, total_bytes) = at;
     format!(
         "{shaders} shaders in the cache, file {file} of {files} ({} %, {} % of bytes), {secs:.0} s",
@@ -588,6 +593,9 @@ pub fn precompile(paths: Vec<PathBuf>, jobs: Option<usize>) -> Result<()> {
     for (index, (path, len)) in files.iter().enumerate() {
         let at = (index + 1, files.len(), bytes_before, total_bytes);
         bytes_before += len;
+        // Before the read: the first files hold no shaders, so the count of shaders alone
+        // printed nothing for the first 15 to 20 s and the preload window looked stuck.
+        println!("{}", progress_line(done.load(Ordering::Relaxed), at, started.elapsed().as_secs_f64()));
         let Ok(data) = std::fs::read(path) else {
             continue;
         };
@@ -699,7 +707,8 @@ fn translate(
     // has them (`.cdxil`), to work on a translator gap offline
     let dump = std::env::var_os("DARNER_FAIL_DUMP");
     let before: Option<BTreeMap<String, usize>> = dump.as_ref().map(|_| t.failed.iter().map(|(k, v)| (k.clone(), v.0)).collect());
-    translate_programs(&container, &bytes, programs, &example, t, checks);
+    // (with the loop limit `DARNER_SHADER_LOOP_LIMIT_OF` names for the program, as a run has it)
+    emit::with_program_loop_limit(&bytes, || translate_programs(&container, &bytes, programs, &example, t, checks));
     if let (Some(dir), Some(before)) = (dump, before) {
         for (reason, (n, _)) in &t.failed {
             let was = before.get(reason).copied().unwrap_or(0);
@@ -1175,21 +1184,36 @@ mod tests {
         );
     }
 
-    /// Shader dumps are game-derived, so a dump directory in the repo is refused.
+    /// Shader dumps are game-derived, so a dump directory in the repo is refused, by
+    /// `translate` and by `shader-info`, before either reads anything.
     #[test]
-    fn emit_dump_inside_repo_is_refused() {
-        // SAFETY: no other test in this binary touches the environment.
-        unsafe { std::env::set_var("DARNER_EMIT_DUMP", env!("CARGO_MANIFEST_DIR")) };
+    fn dump_inside_repo_is_refused() {
+        let repo = env!("CARGO_MANIFEST_DIR");
         let missing = std::env::temp_dir().join("darner-translate-no-such-dir");
-        let err = super::run(vec![missing], false, false, false, Some(1)).unwrap_err();
-        // SAFETY: as above; unset so a later test's `run` is not refused.
-        unsafe { std::env::remove_var("DARNER_EMIT_DUMP") };
-        assert!(
-            matches!(
-                err.downcast_ref(),
-                Some(darner_core::PolicyError::InsideRepo { .. })
-            ),
-            "{err}"
-        );
+        for (switch, value, shader_info) in [
+            ("DARNER_EMIT_DUMP", repo.to_owned(), false),
+            ("DARNER_FAIL_DUMP", repo.to_owned(), false),
+            ("DARNER_DUMP_MATCH", format!("{repo};#"), false),
+            ("DARNER_SHADER_SAVE", repo.to_owned(), true),
+        ] {
+            // SAFETY: no other test in this binary touches the environment, and this one
+            // sets one switch at a time.
+            unsafe { std::env::set_var(switch, &value) };
+            let err = if shader_info {
+                crate::shader::run(vec![missing.clone()], false, false)
+            } else {
+                super::run(vec![missing.clone()], false, false, false, Some(1))
+            }
+            .unwrap_err();
+            // SAFETY: as above; unset so a later run is not refused.
+            unsafe { std::env::remove_var(switch) };
+            assert!(
+                matches!(
+                    err.downcast_ref(),
+                    Some(darner_core::PolicyError::InsideRepo { .. })
+                ),
+                "{switch}: {err}"
+            );
+        }
     }
 }

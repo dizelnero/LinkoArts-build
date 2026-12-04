@@ -87,10 +87,34 @@ unsafe impl Sync for Host {}
 /// runs a submission: freeing there is a GPU page fault on the freed
 /// texture (a device hang).
 const RETIRED_SHARDS: usize = 16;
-static RETIRED: [Mutex<std::collections::VecDeque<(u64, Retired)>>; RETIRED_SHARDS] =
-    [const { Mutex::new(std::collections::VecDeque::new()) }; RETIRED_SHARDS];
 
-fn retired_shard() -> &'static Mutex<std::collections::VecDeque<(u64, Retired)>> {
+/// Whether the card called `name` cannot use Resizable BAR at all, so turning it on in the BIOS
+/// does nothing (#82): NVIDIA before the RTX 30 series (GTX, RTX 20, TITAN, older Quadro) and
+/// AMD before the RX 6000 series. Unknown names count as able.
+fn no_resizable_bar(name: &str) -> bool {
+    let n = name.to_ascii_uppercase();
+    let nvidia_old = n.contains("GTX")
+        || n.contains("RTX 20")
+        || n.contains("TITAN")
+        || n.contains("QUADRO");
+    let amd_old = n.contains("RX 5") || n.contains("RX 4") || n.contains("VEGA") || n.contains("RADEON VII");
+    nvidia_old || amd_old
+}
+
+#[cfg(test)]
+#[test]
+fn resizable_bar_by_card_name() {
+    for old in ["NVIDIA GeForce RTX 2070 SUPER", "NVIDIA GeForce GTX 1660 Ti", "NVIDIA TITAN RTX", "AMD Radeon RX 5700 XT", "Radeon RX 580", "AMD Radeon RX Vega 64"] {
+        assert!(no_resizable_bar(old), "{old}");
+    }
+    for able in ["NVIDIA GeForce RTX 3060", "NVIDIA GeForce RTX 5070", "NVIDIA GeForce RTX 4090", "AMD Radeon RX 6700 XT", "AMD Radeon RX 7900 XTX", "AMD Radeon RX 9070 XT", "Intel(R) Arc(TM) A770 Graphics", "NVIDIA RTX A4000"] {
+        assert!(!no_resizable_bar(able), "{able}");
+    }
+}
+static RETIRED: [Mutex<RetirementQueue<Retired>>; RETIRED_SHARDS] =
+    [const { Mutex::new(RetirementQueue::new()) }; RETIRED_SHARDS];
+
+fn retired_shard() -> &'static Mutex<RetirementQueue<Retired>> {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     thread_local! {
         static INDEX: usize = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) & (RETIRED_SHARDS - 1);
@@ -1037,12 +1061,35 @@ fn textures_let_go() {
 /// Once a second at info: the process's committed memory and the card's
 /// memory in use (for the scene-change benchmark's table): whether they
 /// climb at scene changes, where residency waits pile up.
+///
+/// And the PC's commit charge beside it ([`commit_charge`]), which is what
+/// decides whether a PC needs its page file. Neither figure the log had says
+/// it: "committed" here is the process's private bytes, without the title's
+/// sections (`crate::procmem`); and the `compile memory:` line's "left to
+/// commit" (`GlobalMemoryStatusEx`) counts what an expandable page file can
+/// still grow to. On a 31 GB PC with a 16 GB card (RTX 5070 Ti, Series X,
+/// hardware RT, 2026-12-03), two seconds apart: "left to commit" 33,476 MB,
+/// and a charge of 51,438 MB of a limit of 53,131 MB. The page files grew
+/// from 20,480 to 21,510 MB over the run, and held about 0.3 GB of it
+/// (`Win32_PageFileUsage`): the charge is a promise, not RAM in use. The
+/// charge followed the private bytes, the card's memory with them: from the
+/// menu to the world it rose 13,249 MB while the private bytes rose
+/// 13,296 MB, 10,255 MB of it the card's use.
 fn memory_now(video: Option<[u64; 4]>) {
-    use crate::memcalls::ps::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+    use crate::memcalls::ps::{K32GetPerformanceInfo, K32GetProcessMemoryInfo, PERFORMANCE_INFORMATION, PROCESS_MEMORY_COUNTERS};
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
     let mut c = PROCESS_MEMORY_COUNTERS { cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32, ..Default::default() };
     // SAFETY: our own process and a sized structure.
     unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, c.cb) };
+    let mut pi = PERFORMANCE_INFORMATION { cb: size_of::<PERFORMANCE_INFORMATION>() as u32, ..Default::default() };
+    // SAFETY: a sized structure the call fills in.
+    let charge = if unsafe { K32GetPerformanceInfo(&mut pi, pi.cb) } != 0 {
+        let page = pi.PageSize as u64;
+        let bytes = |pages: usize| (pages as u64).saturating_mul(page);
+        commit_charge(bytes(pi.CommitTotal), bytes(pi.CommitLimit), bytes(pi.CommitPeak), bytes(pi.PhysicalTotal))
+    } else {
+        String::new()
+    };
     let [budget, used, _, shared] = video.unwrap_or_default();
     let breakdown = if std::env::var_os("DARNER_CARD_BREAKDOWN").is_some() {
         format!("; {}", crate::resource::breakdown())
@@ -1050,13 +1097,64 @@ fn memory_now(video: Option<[u64; 4]>) {
         String::new()
     };
     tracing::info!(
-        "memory now: committed {} MB, the card's own {} MB in use of a budget of {} MB, the PC's shared with the card {} MB in use{}",
+        "memory now: committed {} MB, the card's own {} MB in use of a budget of {} MB, the PC's shared with the card {} MB in use{}{}",
         c.PagefileUsage >> 20,
         used >> 20,
         budget >> 20,
         shared >> 20,
+        charge,
         breakdown
     );
+}
+
+/// The PC's commit charge for [`memory_now`], all programs together: what
+/// Windows must back with RAM or the page file now (`total`), its `limit`
+/// (RAM plus the page files as they are now), the most since Windows started
+/// (`peak`, for every program and run since), and the RAM it is set against.
+/// What passes the RAM is what only a page file can back: with none, Windows
+/// refuses commit at the RAM, less what the system holds that is not
+/// pageable.
+fn commit_charge(total: u64, limit: u64, peak: u64, ram: u64) -> String {
+    let mb = |b: u64| b >> 20;
+    let past = |b: u64| match b.saturating_sub(ram) {
+        0 => "within the RAM".to_owned(),
+        over => format!("{} MB past the RAM", mb(over)),
+    };
+    format!(
+        "; the PC's commit charge {} MB of a limit of {} MB, against {} MB of RAM ({}; the most since Windows started {} MB, {})",
+        mb(total),
+        mb(limit),
+        mb(ram),
+        past(total),
+        mb(peak),
+        past(peak)
+    )
+}
+
+#[cfg(test)]
+mod commit_charge_tests {
+    use super::commit_charge;
+
+    const MB: u64 = 1 << 20;
+
+    #[test]
+    fn a_charge_within_the_ram_says_so() {
+        let line = commit_charge(17_123 * MB, 50_906 * MB, 18_000 * MB, 31_650 * MB);
+        assert_eq!(
+            line,
+            "; the PC's commit charge 17123 MB of a limit of 50906 MB, against 31650 MB of RAM (within the RAM; the most \
+             since Windows started 18000 MB, within the RAM)"
+        );
+    }
+
+    #[test]
+    fn what_passes_the_ram_is_named_now_and_at_its_peak() {
+        let line = commit_charge(30_000 * MB, 34_734 * MB, 32_647 * MB, 32_000 * MB);
+        assert!(line.contains("against 32000 MB of RAM (within the RAM;"), "{line}");
+        assert!(line.ends_with("the most since Windows started 32647 MB, 647 MB past the RAM)"), "{line}");
+        let over = commit_charge(33_000 * MB, 34_734 * MB, 33_000 * MB, 32_000 * MB);
+        assert!(over.contains("(1000 MB past the RAM;"), "{over}");
+    }
 }
 
 /// The number of the newest submission begun, and of the newest of which all
@@ -1144,7 +1242,61 @@ fn bury_pool() -> Option<&'static BuryPool> {
     })
 }
 
-/// A sample of entries left after the ordinary prefix drain, not a count of
+/// Producers sample the submission number before locking a shard, so arrival
+/// order can differ from submission order. Keep the prefix drain for ordered
+/// queues, and only scan the whole queue when an inversion has been observed.
+struct RetirementQueue<T> {
+    entries: std::collections::VecDeque<(u64, T)>,
+    ordered: bool,
+}
+
+impl<T> RetirementQueue<T> {
+    const fn new() -> Self {
+        Self { entries: std::collections::VecDeque::new(), ordered: true }
+    }
+
+    fn push_back(&mut self, entry: (u64, T)) {
+        if self.entries.back().is_some_and(|(at, _)| *at > entry.0) {
+            self.ordered = false;
+        }
+        self.entries.push_back(entry);
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// Move eligible entries to `done` without dropping their objects here.
+    /// Keep arrival order in both groups. Once the remaining queue is ordered
+    /// again, the next drain can use the prefix fast path.
+    fn select_ready(&mut self, finished: u64, done: &mut Vec<(u64, T)>) {
+        if self.ordered {
+            let n = self.entries.iter().take_while(|(at, _)| *at <= finished).count();
+            if n > 0 {
+                done.extend(self.entries.drain(..n));
+            }
+            return;
+        }
+        self.ordered = true;
+        let mut last_kept = None;
+        // Only visit the original entries, not the ones rotated to the back.
+        for _ in 0..self.entries.len() {
+            let Some(entry) = self.entries.pop_front() else { break };
+            if entry.0 <= finished {
+                done.push(entry);
+            } else {
+                if last_kept.is_some_and(|at| at > entry.0) {
+                    self.ordered = false;
+                }
+                last_kept = Some(entry.0);
+                self.entries.push_back(entry);
+            }
+        }
+    }
+}
+
+/// A sample of entries left after selection, not a count of
 /// distinct resources or bytes. A later submission at a shard's head can
 /// hide ready entries behind it: threads can share a shard, and sample the
 /// retirement number before taking its lock. Observe without changing when
@@ -1190,28 +1342,28 @@ fn sample_retirement_order() -> bool {
         && (CALLS.fetch_add(1, Ordering::Relaxed) & 1023) == 0
 }
 
-/// Drops what waited for submissions up to `finished` ([`bury_lag`]). The
-/// prefix drain relies on ascending retirement numbers within a shard.
+/// Drops what waited for submissions up to `finished` ([`bury_lag`]).
 fn bury(finished: u64) {
-    const MAX_PENDING_BATCHES: usize = 64;
     uav_pool::drain_retired_uavs(finished);
+    bury_shards(&RETIRED, finished);
+}
+
+fn bury_shards(shards: &[Mutex<RetirementQueue<Retired>>], finished: u64) {
+    const MAX_PENDING_BATCHES: usize = 64;
     let finished = finished.saturating_sub(bury_lag());
     let timing = relay_timing().then(Instant::now);
     let mut done: Vec<(u64, Retired)> = Vec::new();
     let mut lock_time = timing.map(|_| Duration::ZERO);
     let mut backlog = sample_retirement_order().then(RetirementBacklog::default);
-    for shard in &RETIRED {
+    for shard in shards {
         let asked = timing.map(|_| Instant::now());
         let mut retired = shard.lock().unwrap_or_else(|e| e.into_inner());
         if let (Some(asked), Some(total)) = (asked, lock_time.as_mut()) {
             *total += asked.elapsed();
         }
-        let n = retired.iter().take_while(|(at, _)| *at <= finished).count();
-        if n > 0 {
-            done.extend(retired.drain(..n));
-        }
+        retired.select_ready(finished, &mut done);
         if let Some(backlog) = backlog.as_mut() {
-            backlog.observe(&retired, finished);
+            backlog.observe(&retired.entries, finished);
         }
     }
     if let Some(backlog) = backlog {
@@ -1287,9 +1439,9 @@ fn bury(finished: u64) {
 
 #[cfg(test)]
 mod bury_tests {
-    use super::{RETIRED, Retired, RetirementBacklog, bury, bury_lag};
+    use super::{RETIRED, Retired, RetirementBacklog, RetirementQueue, bury, bury_lag, bury_shards};
     use std::collections::VecDeque;
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex};
     use std::sync::atomic::{AtomicBool, Ordering};
 
     struct Flag(Arc<AtomicBool>);
@@ -1339,6 +1491,118 @@ mod bury_tests {
         assert_eq!(backlog, RetirementBacklog {
             pending: 6, blocked: 3, blocked_shards: 2, oldest_overdue: 20, max_head_wait: 30,
         });
+    }
+
+    #[test]
+    fn bury_selects_ready_entries_behind_future_head() {
+        // Exercise the production drain with private shards, not the global
+        // queue shared by the other GPU tests.
+        let lag = bury_lag();
+        let first = lag.checked_add(110).expect("test retirement threshold overflow");
+        let last = lag.checked_add(120).expect("test cleanup threshold overflow");
+        let mut retired = RetirementQueue::new();
+        for at in [90, 120, 100, 105, 110] {
+            retired.push_back((at, Retired::Any(Box::new(()))));
+        }
+        let shards = [Mutex::new(retired)];
+        bury_shards(&shards, first);
+        let remaining: Vec<u64> = shards[0]
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entries.iter()
+            .map(|(at, _)| *at)
+            .collect();
+        bury_shards(&shards, last);
+        assert_eq!(remaining, vec![120], "only the future entry should remain queued");
+        assert_eq!(shards[0].lock().unwrap_or_else(|e| e.into_inner()).len(), 0);
+    }
+
+    #[test]
+    fn retirement_queue_ordered_prefix_and_equal_threshold() {
+        let mut retired = RetirementQueue::new();
+        let mut done = Vec::new();
+        retired.select_ready(0, &mut done);
+        for entry in [(100, 'a'), (110, 'b'), (110, 'c'), (120, 'd')] {
+            retired.push_back(entry);
+        }
+        assert!(retired.ordered);
+        retired.select_ready(99, &mut done);
+        assert!(done.is_empty());
+        retired.select_ready(110, &mut done);
+        assert_eq!(done, vec![(100, 'a'), (110, 'b'), (110, 'c')]);
+        assert_eq!(retired.entries, VecDeque::from([(120, 'd')]));
+        assert!(retired.ordered);
+    }
+
+    #[test]
+    fn retirement_queue_preserves_order_and_recovers_fast_path() {
+        let mut retired = RetirementQueue::new();
+        for entry in [(120, 'a'), (100, 'b'), (140, 'c'), (110, 'd'), (130, 'e'), (110, 'f')] {
+            retired.push_back(entry);
+        }
+        let mut done = Vec::new();
+        assert!(!retired.ordered);
+        retired.select_ready(99, &mut done);
+        assert!(done.is_empty());
+        assert!(!retired.ordered);
+        retired.select_ready(110, &mut done);
+        assert_eq!(done, vec![(100, 'b'), (110, 'd'), (110, 'f')]);
+        assert_eq!(retired.entries, VecDeque::from([(120, 'a'), (140, 'c'), (130, 'e')]));
+        assert!(!retired.ordered);
+        retired.select_ready(130, &mut done);
+        assert_eq!(done, vec![(100, 'b'), (110, 'd'), (110, 'f'), (120, 'a'), (130, 'e')]);
+        assert!(retired.ordered);
+        retired.push_back((139, 'g'));
+        assert!(!retired.ordered);
+        retired.select_ready(140, &mut done);
+        assert_eq!(&done[5..], &[(140, 'c'), (139, 'g')]);
+        assert!(retired.entries.is_empty());
+        assert!(retired.ordered);
+    }
+
+    #[test]
+    fn retirement_queue_moves_objects_without_dropping_them() {
+        let ready = Arc::new(AtomicBool::new(false));
+        let future = Arc::new(AtomicBool::new(false));
+        let mut retired = RetirementQueue::new();
+        retired.push_back((2, Flag(future.clone())));
+        retired.push_back((1, Flag(ready.clone())));
+        let mut done = Vec::new();
+        retired.select_ready(1, &mut done);
+        assert_eq!(done.len(), 1);
+        assert_eq!(retired.len(), 1);
+        assert!(!ready.load(Ordering::Acquire));
+        assert!(!future.load(Ordering::Acquire));
+        drop(done);
+        assert!(ready.load(Ordering::Acquire));
+        assert!(!future.load(Ordering::Acquire));
+        drop(retired);
+        assert!(future.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn retirement_queue_matches_partition_for_small_sequences() {
+        // Every five-entry sequence of four submission numbers, including
+        // ties, followed by successive completion thresholds.
+        for code in 0usize..4usize.pow(5) {
+            let mut retired = RetirementQueue::new();
+            let mut expected = Vec::new();
+            for i in 0..5 {
+                let at = ((code >> (2 * i)) & 3) as u64;
+                retired.push_back((at, i));
+                expected.push((at, i));
+            }
+            for finished in 0..4 {
+                let (ready, waiting): (Vec<_>, Vec<_>) = expected.into_iter()
+                    .partition(|(at, _)| *at <= finished);
+                let mut done = Vec::new();
+                retired.select_ready(finished, &mut done);
+                assert_eq!(done, ready);
+                assert!(retired.entries.iter().eq(waiting.iter()));
+                assert_eq!(retired.ordered, waiting.windows(2).all(|pair| pair[0].0 <= pair[1].0));
+                expected = waiting;
+            }
+        }
     }
 
     #[test]
@@ -1531,9 +1795,23 @@ pub(crate) fn removal_context() -> String {
 /// whoever finds the host device removed. Always: a crash path.
 pub(crate) fn log_removal_context() {
     static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    if SAID.swap(true, Ordering::Relaxed) {
+    static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if SAID.swap(true, Ordering::AcqRel) {
+        // Another thread found the device gone first and is writing this.
+        // Waiting for it (a while at most, in case it waits for a lock held
+        // here): returning at once let this thread's failure end the process
+        // before the report was in the log (5 of 13 losses on an RTX 3090).
+        let since = std::time::Instant::now();
+        while !DONE.load(Ordering::Acquire) && since.elapsed() < std::time::Duration::from_secs(3) {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         return;
     }
+    say_removal_context();
+    DONE.store(true, Ordering::Release);
+}
+
+fn say_removal_context() {
     tracing::error!("when the host device went: {}", removal_context());
     let Some(host) = host() else { return };
     // SAFETY: plain queries of a removed device.
@@ -2305,7 +2583,7 @@ fn create() -> anyhow::Result<Host> {
         tracing::info!("host D3D12 device ready");
         crate::upload::reserve_early();
         say_separation_switches();
-        Ok(Host {
+        let host = Host {
             device,
             queue,
             fence,
@@ -2325,7 +2603,9 @@ fn create() -> anyhow::Result<Host> {
             fallback_view: OnceLock::new(),
             fallback_sampler: OnceLock::new(),
             relay_copying: OnceLock::new(),
-        })
+        };
+        crate::pool::note_card(host.discrete_nvidia());
+        Ok(host)
     }
 }
 
@@ -8876,6 +9156,7 @@ pub use hdr::hdr_display_info;
 pub(crate) use hdr::{hdr_active, paper_white, set_plane_color_space};
 mod menu;
 pub use menu::{settings_pad_capture, settings_pad_key};
+pub(crate) use menu::{followed as followed_link, merged_settings, presets as menu_presets, rows as menu_rows, settings_file, write_whole};
 mod pace;
 mod low_commit;
 mod panel;
@@ -18985,6 +19266,13 @@ mod swap_buffers_tests {
     }
 }
 
+/// Where to draw the planes and, when composing, which format to write.
+#[derive(Default)]
+pub(crate) struct PresentComposition {
+    pub(crate) placement: [crate::compose::Placement; 2],
+    pub(crate) output_format: Option<DXGI_FORMAT>,
+}
+
 /// The swap chain and whether making or resizing it may be tried now: a
 /// desktop can become presentable again, and DXGI calls during an outage
 /// are throttled to one a second.
@@ -19232,6 +19520,22 @@ fn exit_after_world() {
     let Some(since) = crate::world_since() else { return };
     if since.elapsed().as_secs() >= after_s {
         tracing::info!(after_s, "ending the process {after_s} s after the world was first drawn (DARNER_EXIT_AFTER_WORLD_S)");
+        // The instrumented build of profile-guided optimisation (`scripts\pgo.ps1 instrument`:
+        // `-Cprofile-generate --cfg darner_pgo_gen`) writes its profile here: the profile
+        // runtime writes it from an atexit handler, and `std::process::exit` is ExitProcess
+        // on Windows, which runs none. A cfg and not a cargo feature, as a feature changes
+        // the crates' symbol names and the profile is matched by them. Without
+        // `-Cprofile-generate` a build with the cfg does not link (the writer is not there).
+        #[cfg(darner_pgo_gen)]
+        {
+            unsafe extern "C" {
+                fn __llvm_profile_write_file() -> i32;
+            }
+            // SAFETY: the profile runtime's own writer, which takes no arguments and may be
+            // called at any time.
+            let failed = unsafe { __llvm_profile_write_file() };
+            tracing::info!(failed, "instrumented build: the profile was written (0) or not (anything else)");
+        }
         // (The log writer drains and flushes in this time.)
         std::thread::sleep(std::time::Duration::from_millis(400));
         std::process::exit(0);
@@ -20119,22 +20423,24 @@ impl Host {
         frame: u64,
         video: bool,
     ) -> Option<bool> {
-        self.present_placed(texture, state, overlay, [crate::compose::Placement::WHOLE; 2], frame, video)
+        self.present_placed(texture, state, overlay, PresentComposition::default(), frame, video)
     }
 
     /// [`Host::present_planes`] with each plane's source rectangle and place
     /// on the screen (`placement`: the base plane's, the overlay's). A base
     /// plane shown whole with no overlay is copied as it is; anything else
-    /// is drawn by the composer.
+    /// is drawn by the composer. With an explicit output format, a present
+    /// that cannot be composed returns None.
     pub(crate) fn present_placed(
         &self,
         texture: &ID3D12Resource,
         state: u32,
         overlay: Option<(&ID3D12Resource, u32)>,
-        placement: [crate::compose::Placement; 2],
+        composition: PresentComposition,
         frame: u64,
         video: bool,
     ) -> Option<bool> {
+        let PresentComposition { placement, output_format } = composition;
         // SAFETY: a live resource.
         let desc = unsafe { texture.GetDesc() };
         let base_view = crate::compose::view(&desc);
@@ -20160,7 +20466,10 @@ impl Host {
         // 8-bit back buffer under a 10-bit or float scene bands its gradients.
         // A scene the swap chain cannot take as it is (R9G9B9E5) still composes,
         // into half floats.
-        let format = swap_format(desc.Format)
+        if output_format.is_some() && planes.is_none() {
+            return None;
+        }
+        let format = output_format.or_else(|| swap_format(desc.Format))
             .or((planes.is_some() || single.is_some()).then_some(DXGI_FORMAT_R16G16B16A16_FLOAT));
         let Some(format) = format else {
             tracing::warn!(format = desc.Format.0, "cannot present this format");
@@ -20185,6 +20494,12 @@ impl Host {
             };
         }
         let state_u32 = state;
+        let show_base_only = || {
+            if output_format.is_some() {
+                return None;
+            }
+            self.present_planes(texture, state_u32, None, frame, video)
+        };
         let p = presenter.as_mut()?;
         // The present held back for an even pace ([`pace`]) is shown first:
         // this frame's copy goes into the back buffer after it.
@@ -20199,7 +20514,7 @@ impl Host {
             let made = if composer_aside_on() {
                 let Some(made) = composer_aside(format) else {
                     drop(presentation);
-                    return self.present_planes(texture, state_u32, None, frame, video);
+                    return show_base_only();
                 };
                 made
             } else {
@@ -20208,10 +20523,10 @@ impl Host {
             match made {
                 Ok(c) => p.composer = Some(c),
                 Err(e) => {
-                    tracing::warn!(error = %e, "two-plane composer not made; showing base plane only");
+                    tracing::warn!(error = %e, fallback = output_format.is_none(), "two-plane composer not made");
                     // The mutex goes back first: the fallback present locks it again.
                     drop(presentation);
-                    return self.present_planes(texture, state_u32, None, frame, video);
+                    return show_base_only();
                 }
             }
         }
@@ -20257,10 +20572,10 @@ impl Host {
             match crate::compose::Composer::new(self, format) {
                 Ok(c) => p.composer = Some(c),
                 Err(e) => {
-                    tracing::warn!(error = %e, "two-plane composer not made after resize; showing base plane only");
+                    tracing::warn!(error = %e, fallback = output_format.is_none(), "two-plane composer not made after resize");
                     // The mutex goes back first: the fallback present locks it again.
                     drop(presentation);
-                    return self.present_planes(texture, state_u32, None, frame, video);
+                    return show_base_only();
                 }
             }
         }
@@ -20358,8 +20673,8 @@ impl Host {
                         drop(back);
                         // The mutex goes back first: the fallback present locks it again.
                         drop(presentation);
-                        tracing::warn!(%err, "could not record display composite; presenting the base plane");
-                        return self.present_planes(texture, state_u32, None, frame, video);
+                        tracing::warn!(%err, fallback = output_format.is_none(), "could not record display composite");
+                        return show_base_only();
                     }
                     // Once for two planes, once for one plane placed.
                     static ONCE: [std::sync::atomic::AtomicBool; 2] = [const { std::sync::atomic::AtomicBool::new(false) }; 2];
@@ -20542,7 +20857,7 @@ impl Host {
             crate::streamline::fsr::before_present(
                 &self.device,
                 &p.swap_chain,
-                list,
+                copy,
                 [width, height],
                 format,
                 (scene, scene_state.0 as u32),
@@ -20618,6 +20933,7 @@ impl Host {
                     && !present_aside::on()
                     && !crate::streamline::swap_chain_proxied()
                     && !crate::streamline::fsr::live_swap_chain()
+                    && !crate::streamline::reflex_active()
             });
             match due {
                 Some(due) if pace::wake_at(due) => p.pace.hold(frame, due, now),
@@ -21324,7 +21640,6 @@ impl Host {
     }
 
     /// The adapter's name and whether DXGI says it is a software one.
-    #[cfg(test)]
     pub(crate) fn adapter_name(&self) -> Option<(String, bool)> {
         // SAFETY: a plain DXGI query.
         let desc = unsafe { self.adapter.as_ref()?.GetDesc1() }.ok()?;
@@ -21577,6 +21892,13 @@ impl Host {
                         "the CPU cannot map the card's memory: this Windows is older than Windows 11 24H2 (build 26100), which GPU upload heaps need besides Resizable BAR; slower, and less tested"
                     );
                     crate::start_notice::add(&["The card's memory is not mapped: this needs Windows 11 24H2", "or newer (and Resizable BAR on) for speed, and the card", "is lost (device removed) far less often", ""]);
+                } else if let Some(name) = self.adapter_name().map(|(n, _)| n).filter(|n| no_resizable_bar(n)) {
+                    // A BIOS setting does nothing for these cards (#82): say so, no advice.
+                    tracing::warn!(
+                        card = %name,
+                        "the CPU cannot map the card's memory: this card has no Resizable BAR; slower, less tested"
+                    );
+                    crate::start_notice::add(&["This card has no Resizable BAR, so its memory", "is not mapped: slower, and nothing to change", ""]);
                 } else {
                     tracing::warn!(
                         "the CPU cannot map the card's memory: Resizable BAR is off in the BIOS (or the driver is too old for GPU upload heaps); slower, less tested, and in players' logs about three times as many device losses an hour"
