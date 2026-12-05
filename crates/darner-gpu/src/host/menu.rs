@@ -743,6 +743,74 @@ fn about_hdr(display: super::hdr::DisplayHdr) -> Option<([&'static str; 3], Rgb)
     })
 }
 
+/// A string in JSON's quotes.
+fn json_text(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// The menu's settings for a launcher to show and set them as this menu does (`darner
+/// menu-items`, LinkoArts Launcher's Mode tab): each row's variable, its page and the page's
+/// name, its name, its values with their names (`""`: not set, the build's own default),
+/// whether a change applies at once, and the lines that say what it does; in the interface's
+/// language (`DARNER_MENU_LANGUAGE`, `--language`, else Windows'). The page row is left out.
+pub fn items_json() -> String {
+    let mut out = String::from("{\"items\":[");
+    let mut first = true;
+    for item in ITEMS.iter().filter(|item| item.var != PAGE) {
+        if !first {
+            out.push(',');
+        }
+        first = false;
+        let page = page_of(item.var);
+        out.push_str("{\"var\":");
+        out.push_str(&json_text(item.var));
+        out.push_str(",\"page\":");
+        out.push_str(&json_text(page));
+        out.push_str(",\"page_label\":");
+        out.push_str(&json_text(tr(&format!("menu.page.{page}"))));
+        out.push_str(",\"label\":");
+        out.push_str(&json_text(tr(item.label)));
+        out.push_str(",\"live\":");
+        out.push_str(if item.live { "true" } else { "false" });
+        out.push_str(",\"values\":[");
+        for (i, (value, label)) in item.values().iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            out.push_str("{\"value\":");
+            out.push_str(&json_text(value));
+            out.push_str(",\"label\":");
+            out.push_str(&json_text(tr(label)));
+            out.push('}');
+        }
+        out.push_str("],\"help\":[");
+        let help: Vec<&str> = about_item(item.var).into_iter().filter(|key| !key.is_empty()).collect();
+        for (i, key) in help.iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            out.push_str(&json_text(tr(key)));
+        }
+        out.push_str("]}");
+    }
+    out.push_str("]}");
+    out
+}
+
 /// What the highlighted line does, in the three lines under the list (the more particular
 /// notes, such as [`ABOUT_NO_DLSS`], go first). Every setting has one
 /// (`every_line_says_what_it_does`).
