@@ -865,7 +865,7 @@ fn main() -> Result<()> {
         Command::GetMfg => play::get_mfg(),
         #[cfg(windows)]
         Command::MenuItems => {
-            println!("{}", darner_gpu::menu_items_json());
+            println!("{}", darner_hle::menu_items_json());
             Ok(())
         }
         #[cfg(windows)]
