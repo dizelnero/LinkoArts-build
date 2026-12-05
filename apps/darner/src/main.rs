@@ -9,6 +9,11 @@ mod inspect;
 mod nvprofile;
 #[cfg(windows)]
 mod play;
+mod preload_gate;
+#[cfg(windows)]
+mod preload_resume;
+#[cfg(windows)]
+mod preload_scope;
 #[cfg(windows)]
 mod preload_ui;
 #[cfg(all(windows, feature = "diagnostics"))]
@@ -480,7 +485,7 @@ enum Command {
     #[cfg(windows)]
     #[command(hide = true)]
     ShaderModel,
-    /// Print play mode's default switches, `NAME=VALUE` a line: what `scripts\play-nvidia.ps1`
+    /// Print play mode's default switches, `NAME=VALUE` a line: what `scripts\build-darner.ps1`
     /// starts the game with before its options, the F1 menu's choices and `-More` (#205).
     #[cfg(windows)]
     #[command(hide = true)]
@@ -533,6 +538,13 @@ enum Command {
     Replay(replay::Replay),
     #[command(about = i18n::text("cli.command.config"))]
     Config,
+    /// Zip the logs a bug report needs (the newest play log, `crashes.log`
+    /// and the newest crash log) into `reports` in `%LOCALAPPDATA%\darner`
+    /// (or `DARNER_HOME`) and show the zip in File Explorer: attach that zip
+    /// to the issue. No saves, settings or game files go in it. F1's ZIP LOGS
+    /// FOR A BUG REPORT does the same in the game.
+    #[cfg(windows)]
+    ZipLogs,
     #[cfg(windows)]
     #[command(about = i18n::text("cli.command.upscaler_check"))]
     UpscalerCheck {
@@ -804,6 +816,11 @@ fn main() -> Result<()> {
                 println!("Preloading on {n} threads at a time (DARNER_PRELOAD_JOBS / --jobs).");
             }
             play::explain_preload();
+            // DARNER_PRELOAD_CONTROLS=1: the window's limit and pause arrive on stdin.
+            preload_gate::start();
+            // The whole title, as the window preloads it: none given (the configured folders), or
+            // each one the title's folder. A subfolder or a file is part of it: not recorded below.
+            let whole_title = paths.iter().all(|p| play::is_title_folder(p));
             translate::precompile(paths, jobs)?;
             let recorded = warm::used_pipelines_recorded()?;
             let used = preload_used(used, all, recorded);
@@ -818,7 +835,16 @@ fn main() -> Result<()> {
                 }
             );
             warm::run(jobs, None, false, used, None)?;
-            warm::into_library(jobs)
+            warm::into_library(jobs)?;
+            // Every known pipeline made, for the whole title: what the first start's preload
+            // window runs, so recorded the same way (the next start of this darner.exe does not
+            // preload again).
+            // DARNER_WARM_SHARED: here in the environment only (the window's child gets it from the
+            // start's settings, which `prepare` puts there), so given, not read again.
+            if !used && whole_title {
+                play::record_preload(warm::shared_on());
+            }
+            Ok(())
         }
         #[cfg(windows)]
         Command::ClearShaders => play::clear_shaders(),
@@ -909,11 +935,11 @@ fn main() -> Result<()> {
                 play::check_shader_model_asking(false)?;
             }
             darner_hle::runtime::set_title_args(title_args);
-            // MFG Unlocker named by the script launcher (`play-nvidia.ps1 -ForceMfg` sets
+            // MFG Unlocker named by the script launcher (`build-darner.ps1 -ForceMfg` sets
             // DARNER_MFG_UNLOCKER_DLL), loaded as `play` loads it: before the device and Streamline.
             // MFG Unlocker when the F1 menu (or darner-settings.txt) turned it on: `darner play`
             // names the DLL itself in `DARNER_MFG_UNLOCKER_DLL`, while this path — what
-            // scripts\play-nvidia.ps1 and the Steam program that runs it use — only ever set
+            // scripts\build-darner.ps1 and the Steam program that runs it use — only ever set
             // `DARNER_MFG_UNLOCKER=1`, so the mod was on in the settings and never loaded in the
             // game. Only a start that runs the title loads it (`darner run` without `--execute`
             // binds the image and stops).
@@ -934,6 +960,8 @@ fn main() -> Result<()> {
         #[cfg(all(windows, feature = "diagnostics"))]
         Command::Replay(options) => replay::run(options),
         Command::Config => show_config(),
+        #[cfg(windows)]
+        Command::ZipLogs => zip_logs(),
         #[cfg(windows)]
         Command::UpscalerCheck { output, device, present, validate, iterations, validate_framegen, lifecycle, frames, focus_wait, combined } => {
             let size = output
@@ -957,6 +985,28 @@ fn main() -> Result<()> {
     }
 }
 
+/// `darner zip-logs`: the logs for a report in one zip (`darner_hle::log_zip`).
+#[cfg(windows)]
+fn zip_logs() -> Result<()> {
+    use anyhow::Context;
+    use darner_hle::log_zip;
+    let home = log_zip::home().context("no %LOCALAPPDATA% (or DARNER_HOME) to find the logs in")?;
+    let data = darner_core::Config::load()?.data_dir;
+    let (zip, names) = log_zip::make(&home, &log_zip::titles_in(&data), None)
+        .with_context(|| format!("zipping the logs in {} and {}", home.join("logs").display(), data.display()))?;
+    for name in &names {
+        println!("in the zip: {name}");
+    }
+    if names.is_empty() {
+        println!("No log file is in the zip.");
+    }
+    let size = std::fs::metadata(&zip).map_or(0, |m| m.len());
+    println!("Logs zipped ({} KB): {}", size.div_ceil(1024), zip.display());
+    println!("Attach this zip to your issue.");
+    log_zip::show(&zip);
+    Ok(())
+}
+
 fn show_config() -> Result<()> {
     let cfg = darner_core::Config::load()?;
     let status = |p: &Option<PathBuf>| match p {
@@ -973,16 +1023,13 @@ fn show_config() -> Result<()> {
     println!("game_dir    : {}", status(&cfg.game_dir));
     println!("cache_dir   : {}", cfg.cache_dir.display());
     println!("data_dir    : {}", cfg.data_dir.display());
+    if let Some(pages) = &cfg.physical_pages_dir {
+        println!("physical_pages_dir : {}", pages.display());
+    }
     for t in &cfg.test_titles {
         println!("test_title  : {}", status(&Some(t.clone())));
     }
-    report_policy_violations(
-        cfg.game_dir
-            .iter()
-            .chain(&cfg.test_titles)
-            .chain([&cfg.cache_dir, &cfg.data_dir]),
-        |line| println!("{line}"),
-    )
+    report_policy_violations(cfg.configured_paths(), |line| println!("{line}"))
 }
 
 fn report_policy_violations<P: AsRef<Path>>(
@@ -1136,10 +1183,34 @@ mod tests {
         assert!(lines.is_empty());
     }
 
+    #[test]
+    fn config_policy_checks_physical_pages_dir() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let outside = std::env::temp_dir().join("darner-config-policy-outside");
+        let cfg = darner_core::Config {
+            game_dir: None,
+            physical_pages_dir: Some(root.join("pages")),
+            cache_dir: outside.join("cache"),
+            data_dir: outside.join("data"),
+            test_titles: Vec::new(),
+            source: None,
+        };
+        let mut lines = Vec::new();
+        let error = super::report_policy_violations(cfg.configured_paths(), |line| {
+            lines.push(line.to_owned());
+        })
+        .unwrap_err();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(error.to_string().contains('1'), "{error}");
+    }
+
     /// Real Windows is not Wine, so the Direct3D 12 check still runs here.
+    /// Under Wine, ntdll has the export the check looks for.
     #[test]
     fn windows_is_not_wine() {
-        assert!(!super::on_wine());
+        let ntdll = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join(r"System32\ntdll.dll");
+        let wine = std::fs::read(ntdll).is_ok_and(|bytes| bytes.windows(16).any(|name| name == b"wine_get_version"));
+        assert_eq!(super::on_wine(), wine);
     }
 
     /// A D3D12Core.dll's VS_FIXEDFILEINFO: signature, structure version, then
@@ -1198,7 +1269,9 @@ mod tests {
         // no version resource do not.
         let system = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
         let own = std::fs::read(system.join("d3d12.dll")).unwrap();
-        assert_eq!(super::windows_d3d12_version(&own).map(|v| v[0]), Some(10));
+        // Under Wine, System32's d3d12.dll is vkd3d-proton's, not Windows' own.
+        let windows_own = if super::on_wine() { None } else { Some(10) };
+        assert_eq!(super::windows_d3d12_version(&own).map(|v| v[0]), windows_own);
         let fixed = |v: [u32; 4]| -> Vec<u8> {
             let mut b = vec![0u8; 40];
             for w in [0xFEEF_04BD_u32, 0x0001_0000, (v[0] << 16) | v[1], (v[2] << 16) | v[3]] {

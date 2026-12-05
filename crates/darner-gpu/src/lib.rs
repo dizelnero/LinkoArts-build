@@ -42,6 +42,24 @@ mod compose;
 pub mod console;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod copystat;
+/// Without diagnostics the timing wrappers of [`copystat`] just run the call.
+#[cfg(not(all(windows, feature = "diagnostics")))]
+mod copystat {
+    #[inline(always)]
+    pub(crate) fn create<R>(f: impl FnOnce() -> R) -> R {
+        f()
+    }
+    #[inline(always)]
+    pub(crate) fn copied<R>(_descs: u64, f: impl FnOnce() -> R) -> R {
+        f()
+    }
+    #[inline(always)]
+    pub(crate) fn listed<R>(f: impl FnOnce() -> R) -> R {
+        f()
+    }
+    #[inline(always)]
+    pub(crate) fn submit_delay() {}
+}
 
 /// mimalloc instead of the Windows heap: our threads make and free many
 /// small blocks a frame (lists, steps, tables). Diagnostics builds count
@@ -197,8 +215,9 @@ mod port;
 
 /// Whether renderer port 1 (`DARNER_PORT_CONSTANTS`) is on, as the GPU side
 /// decides it (unset: on, except on Ampere cards). The runtime's memory side
-/// asks this, so both halves agree (xmem arranges the 32-bit heap's pages
-/// only when the port will open it).
+/// does not ask this: xmem reads the variable itself and takes unset as off
+/// (`port_on` there records why), so unset the 32-bit heap's pages are not
+/// arranged and the port places nothing.
 #[cfg(windows)]
 pub fn port_constants_on() -> bool {
     port::on()
@@ -272,10 +291,12 @@ mod trim;
 #[cfg(windows)]
 mod ramtrim;
 mod fetchmem;
+pub mod log_zip;
 mod memguard;
 mod compilemem;
 pub mod resource;
 pub mod save_share;
+mod zip;
 pub mod root;
 #[cfg(windows)]
 mod safecopy;
