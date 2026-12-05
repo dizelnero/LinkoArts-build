@@ -1478,6 +1478,15 @@ enum Then {
 }
 
 impl Then {
+    /// The word a launcher that restarts the game itself reads ([`restart_file`]).
+    fn word(self) -> &'static str {
+        match self {
+            Then::Play => "play",
+            Then::Preload => "preload",
+            Then::ClearShaders => "clear",
+        }
+    }
+
     /// The PowerShell that sets the start's variable, before the launcher's command.
     fn switch(self) -> &'static str {
         match self {
@@ -1490,6 +1499,12 @@ impl Then {
 
 fn get(var: &str) -> String {
     std::env::var(var).unwrap_or_default()
+}
+
+/// `DARNER_MENU_RESTART_FILE`: the file a launcher that restarts the game itself reads once the
+/// game has ended (`play`, `preload` or `clear`, [`Then::word`]); set by LinkoArts Launcher.
+fn restart_file() -> Option<PathBuf> {
+    std::env::var_os("DARNER_MENU_RESTART_FILE").filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
 /// Where the menu saves: the file `DARNER_MENU_FILE` names (`darner play` sets it); else,
@@ -3488,6 +3503,29 @@ impl Menu {
     /// hand), with the command this process was started with (a save import, which must not
     /// leave the game running; the settings' restarts keep asking for the launcher).
     fn restart_as(&mut self, then: Then, own_command: bool) {
+        // A launcher that starts the game again itself once this process has ended (LinkoArts
+        // Launcher, with build 0.22): it is told what to do first by a file, and no console is
+        // opened. (The launcher waits on this process; a start of its own from a console beside
+        // it would be a second game.)
+        if let Some(file) = restart_file() {
+            match std::fs::write(&file, then.word()) {
+                Ok(()) => {
+                    tracing::info!(?then, file = %file.display(), "settings menu: restart asked of the launcher");
+                    crate::pipeline::save_library_now();
+                    // SAFETY: this process, with nothing of its own left to save (as below).
+                    unsafe {
+                        use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+                        TerminateProcess(GetCurrentProcess(), 0);
+                    }
+                    std::process::exit(0);
+                }
+                Err(e) => {
+                    tracing::warn!(error = %e, file = %file.display(), "settings menu: the launcher's restart file not written");
+                    self.note = "menu.notice.restart_failed".to_owned();
+                    return;
+                }
+            }
+        }
         let quoted = |s: &std::ffi::OsStr| format!("'{}'", s.to_string_lossy().replace('\'', "''"));
         let (play, args) = match std::env::var_os("DARNER_MENU_PLAY") {
             // By its variable, not its text: PowerShell also reads typographic quotes as quotes,
