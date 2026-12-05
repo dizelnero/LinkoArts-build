@@ -376,6 +376,26 @@
         "VICTORY_TEXTURE_ROOM_PERCENT": "75",
         "VICTORY_POOL_SMALL": "1"
       }
+    },
+    {
+      "when": {
+        "memory": [
+          "ram",
+          "all"
+        ]
+      },
+      "set": {
+        "VICTORY_PIPELINE_RELEASE_UNASKED": "1"
+      }
+    },
+    {
+      "when": {
+        "memory": "all"
+      },
+      "set": {
+        "VICTORY_TEXTURE_ROOM_PERCENT": "70",
+        "VICTORY_TEXTURE_QUALITY": "high"
+      }
     }
   ]
 }

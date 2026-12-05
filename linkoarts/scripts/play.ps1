@@ -1,4 +1,4 @@
-﻿# LinkoArts build, тестовый билд 0.21. Запуск игры на раннере из папки runner (сборка Darner, нового имени
+﻿# LinkoArts build, тестовый билд 0.22. Запуск игры на раннере из папки runner (сборка Darner, нового имени
 # VIctory-NVIDIA, с местными правками; исходники и перечень правок - в папке sources). Настройки - те,
 # что измерены 28.11.2026 на Ryzen 5 7500F + RTX 4060 8 ГБ: профиль Series S, без лишних проходов.
 #
@@ -14,6 +14,7 @@
 #   Играть.cmd -Skinning -Rays     вернуть отключённые проходы (медленнее)
 #   Играть.cmd -LessShadows        не рисовать второй и третий квадрат карты теней солнца (быстрее на 1,5-2 кадра/с)
 #   Играть.cmd -Detail low         настройки графики самой игры: high, medium, low, potato (по умолчанию - как в игре)
+#   Играть.cmd -Memory ram         экономия памяти (с 0.22): ram - оперативной, all - ещё и видеопамяти
 #   Играть.cmd -NoPanel            без панели с цифрами (F3 всё равно её показывает)
 #   Играть.cmd -Game "D:\...\game_scarlett_master.exe"
 #
@@ -52,6 +53,12 @@ param(
     # тени, объёмный свет, деревья, трава), ставятся в памяти при запуске, файлы игры не меняются.
     # Значения - шаги "detail" из linkoarts.json (пресеты lobomfz/VIctory-xmem). Пусто - как в игре.
     [ValidateSet('', 'high', 'medium', 'low', 'potato')][string]$Detail = '',
+    # С билда 0.22: экономия памяти - шаги "memory" из linkoarts.json, как их ставит лаунчер.
+    # ram: собранные заранее графические конвейеры, которые игра ещё не просила, освобождаются и
+    #      при первой просьбе загружаются из библиотеки (для ПК с 16 ГБ ОЗУ; пока не измерено).
+    # all: то же и меньше видеопамяти под текстуры (70 % бюджета, текстуры от 2048 - вдвое меньше);
+    #      для карт на 8 ГБ со старым процессором или PCIe 3.0. Пусто - как раньше.
+    [ValidateSet('', 'ram', 'all')][string]$Memory = '',
     [switch]$Mouse,
     [ValidateRange(0, 1000)][int]$Fps = 0,
     [switch]$NoPanel,
@@ -211,6 +218,16 @@ if ($vendor -ne 'nvidia') {
     $table = Join-Path $PSScriptRoot '..\linkoarts.json'
     if (Test-Path -LiteralPath $table) {
         foreach ($step in ((Get-Content -LiteralPath $table -Raw -Encoding UTF8 | ConvertFrom-Json).steps | Where-Object { $_.when.vendor -and @($_.when.vendor) -contains $vendor })) {
+            foreach ($n in @($step.unset)) { if ($n) { $settings.Remove($n) } }
+            foreach ($p in $step.set.PSObject.Properties) { $settings[$p.Name] = [string]$p.Value }
+        }
+    }
+}
+# С билда 0.22: экономия памяти (-Memory ram|all) - шаги "memory" из linkoarts.json, после шагов карты.
+if ($Memory) {
+    $table = Join-Path $PSScriptRoot '..\linkoarts.json'
+    if (Test-Path -LiteralPath $table) {
+        foreach ($step in ((Get-Content -LiteralPath $table -Raw -Encoding UTF8 | ConvertFrom-Json).steps | Where-Object { $_.when.memory -and @($_.when.memory) -contains $Memory })) {
             foreach ($n in @($step.unset)) { if ($n) { $settings.Remove($n) } }
             foreach ($p in $step.set.PSObject.Properties) { $settings[$p.Name] = [string]$p.Value }
         }
