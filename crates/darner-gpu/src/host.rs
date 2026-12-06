@@ -20328,9 +20328,7 @@ impl Meter {
             return;
         }
         // LinkoArts: the window is named after this build and its number, not after the
-        // title's own caption and the base (asked for on 2026-12-01). The number is the
-        // build's, as in `linkoarts/linkoarts.json`: both change together at a release.
-        const BUILD_CAPTION: &str = "LinkoArts | v0.21";
+        // title's own caption and the base (asked for on 2026-12-01): [`BUILD_CAPTION`].
         // With frame generation showing more frames than are rendered, both rates. (The base's
         // own number, `start_notice::BUILD`, is in the log's first line: the caption names ours.)
         let text = match crate::streamline::shown_per_frame() {
@@ -24844,3 +24842,20 @@ void main(uint3 tid : SV_DispatchThreadID) {
     }
 }
 
+/// LinkoArts: the window's name, this build and its number. The number is the build's in
+/// `linkoarts/linkoarts.json`; a test holds the two together (0.22 went out still saying v0.21).
+const BUILD_CAPTION: &str = "LinkoArts | v0.22";
+
+#[cfg(test)]
+mod build_caption_tests {
+    #[test]
+    fn the_caption_names_the_tables_build() {
+        let table = include_str!("../../../linkoarts/linkoarts.json");
+        let build = table
+            .split("\"build\"")
+            .nth(1)
+            .and_then(|rest| rest.split('"').nth(1))
+            .expect("linkoarts.json has a build");
+        assert_eq!(super::BUILD_CAPTION, format!("LinkoArts | v{build}"));
+    }
+}
