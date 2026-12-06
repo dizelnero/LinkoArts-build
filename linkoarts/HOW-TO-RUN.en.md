@@ -2,7 +2,8 @@
 
 [Русская инструкция](КАК%20ЗАПУСТИТЬ.txt) · [Полное руководство (русский)](README.md)
 
-Test build 0.22 for NVIDIA cards with 8 GB of video memory (AMD and Intel cards get memory settings
+Test build 0.22.1 (0.22 with the window's caption put right; after 0.22 the shaders need not be
+prepared again) for NVIDIA cards with 8 GB of video memory (AMD and Intel cards get memory settings
 of their own; not checked by us on them). **0.22 brings the F1 menu into the Mode tab of LinkoArts
 Launcher 0.4.3 (F1's restart buttons work through the launcher), the menu in Russian, memory saving
 (`Играть.cmd -Memory ram|all`, off by default) and Darner of 5-6 December.** Released without a game

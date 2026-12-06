@@ -24844,7 +24844,7 @@ void main(uint3 tid : SV_DispatchThreadID) {
 
 /// LinkoArts: the window's name, this build and its number. The number is the build's in
 /// `linkoarts/linkoarts.json`; a test holds the two together (0.22 went out still saying v0.21).
-const BUILD_CAPTION: &str = "LinkoArts | v0.22";
+const BUILD_CAPTION: &str = "LinkoArts | v0.22.1";
 
 #[cfg(test)]
 mod build_caption_tests {

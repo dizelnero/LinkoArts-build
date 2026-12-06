@@ -3,11 +3,11 @@
 **English** · [Русский](README.ru.md)
 
 
-Latest release: **test build 0.22** (2026-12-06) and **LinkoArts Launcher 0.4.3**: the F1 menu in the launcher, the menu in Russian, memory saving. Not started by us before the release. In 0.21 on an RTX 4060 the game's graphics at Medium gave **48.7 frames a second on screen** (40 before), at Low **35.7 real frames**.
+Latest release: **test build 0.22.1** (2026-12-06, 0.22 with the window's caption put right) and **LinkoArts Launcher 0.4.4**: the F1 menu in the launcher, the menu in Russian, memory saving. Not started by us before the release. In 0.21 on an RTX 4060 the game's graphics at Medium gave **48.7 frames a second on screen** (40 before), at Low **35.7 real frames**.
 
 ![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
-![build](https://img.shields.io/badge/build-0.22%20test-orange)
-![launcher](https://img.shields.io/badge/launcher-0.4.3-6f42c1)
+![build](https://img.shields.io/badge/build-0.22.1%20test-orange)
+![launcher](https://img.shields.io/badge/launcher-0.4.4-6f42c1)
 ![gpu](https://img.shields.io/badge/GPU-NVIDIA%20RTX%208%20GB%20·%20AMD%20from%200.21-76b900)
 ![os](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)
 
@@ -77,6 +77,11 @@ At the dock by script, DLSS balanced, no frame generation, builds 0.10-0.17 gave
 ---
 
 ## What is new
+
+### 0.22.1 — 2026-12-06
+
+- The window's caption says the build's number (0.22 said v0.21); a test holds the two together.
+- **Launcher 0.4.4:** the diagnostic summary shows the right RAM, the frames a second and the key log lines.
 
 ### 0.22 — 2026-12-06
 
@@ -201,7 +206,7 @@ the release's.
 |---|---|
 | `linkoarts/` | the build's package: the launch table, `.cmd` files, scripts, guides, the list of changes |
 | `crates/`, `apps/`, `xtask/` | the runner's source: Darner with our changes |
-| branch `main` | the latest state: release 0.22 and what comes after it |
+| branch `main` | the latest state: release 0.22.1 and what comes after it |
 | branch [`darner`](../../tree/darner) | the same; GitHub compiles and tests it on every push |
 | branch [`launcher`](../../tree/launcher) | LinkoArts Launcher's source (a history of its own) |
 | branches `next`, `rc-*` | earlier builds on VIctory-NVIDIA, kept for history |

@@ -2,6 +2,10 @@
 
 A test build for NVIDIA cards with 8 GB; from 0.21 AMD and Intel cards get memory settings of their own (not checked by us on those cards).
 
+> **0.22.1 is build 0.22 with the window's caption put right** (it said v0.21). Settings and the
+> shader cache are 0.22's: after 0.22 the shaders need not be prepared again. Use LinkoArts
+> Launcher 0.4.4: its diagnostic summary now shows the RAM, the frames a second and the key log lines.
+
 > **0.22 brings the F1 menu into LinkoArts Launcher 0.4.3, the menu in Russian, a memory saving
 > switch and Darner of 5-6 December.** Prepare the shaders again (new cache folder
 > `cache-victory-nvidia-b8`). **Released without a game start by us:** the runner was built and
@@ -239,6 +243,11 @@ The archive contains no game files and no NVIDIA files. The runner `runner\Linko
 ## Русский
 
 Тестовый билд для видеокарт NVIDIA с 8 ГБ; с 0.21 у карт AMD и Intel свои настройки видеопамяти (на этих картах мы не проверяли).
+
+> **0.22.1 — это билд 0.22 с исправленным заголовком окна** (там было v0.21). Настройки и кэш
+> шейдеров те же, что у 0.22: после 0.22 шейдеры готовить заново не нужно. Используйте LinkoArts
+> Launcher 0.4.4: его сводка для отчёта теперь показывает оперативную память, кадры в секунду и
+> главные строки журнала.
 
 > **0.22 — меню F1 в LinkoArts Launcher 0.4.3, меню на русском, экономия памяти и Darner от
 > 5–6 декабря.** Шейдеры нужно подготовить заново (новая папка кэша `cache-victory-nvidia-b8`).
