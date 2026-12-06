@@ -96,7 +96,7 @@ again (cache folder `cache-victory-nvidia-b8`); 0.21 stays one click away on the
 
 ### 0.21 — 2026-12-05
 
-- **Darner of 3-4 December, 172 changes:**
+- **LinkoArts-build of 3-4 December, 172 changes:**
   - five shader translation optimisations: on its authors' RTX 2080 Ti the card's work went from
     51.2 to 46.4 ms a frame;
   - NVIDIA Reflex;
@@ -104,7 +104,6 @@ again (cache folder `cache-victory-nvidia-b8`); 0.21 stays one click away on the
 - **The game's own graphics:** as the game has them, High, Medium, Low, Lowest. These are the
   game's own quality settings (how far models reach, small objects, shadows, volumetric light,
   trees, grass), set in memory at the start; the game's files are not changed.
-  - From lobomfz/VIctory-xmem through hingeowl (Darner).
   - The presets' author measured 28 / 35 / 36 / 40 / 45 fps on a 16 GB AMD card.
 - **Small textures packed on NVIDIA:** about 2.4 GB of video memory to spare by Darner's
   measurement.
@@ -140,7 +139,6 @@ builds 0.4-0.17 at the dock: [docs/linkoarts/fps.en.svg](docs/linkoarts/fps.en.s
 | **Memory for 8 GB** | Room for frame generation, the textures' share, textures with no room on the card kept in the PC's memory, settings of their own for AMD (0.21). |
 | **Windows 10** | The runner fetches Microsoft's Direct3D 12 itself; otherwise the game closes at the start. |
 | **One launch table** | `linkoarts/linkoarts.json`: the same settings for the launcher and the `.cmd` files, by video memory, the card's maker and the game's graphics. |
-| **Taken from other forks** | Memory work from foxhound 0.8.3, the texture hash from mandy, changes from VIctory-Turing and Leila. |
 
 Every change, with measurements and where its code comes from:
 [linkoarts/CHANGES.txt](linkoarts/CHANGES.txt) (in Russian).
