@@ -3,11 +3,11 @@
 **English** · [Русский](README.ru.md)
 
 
-Latest release: **test build 0.21** (2026-12-05) and **LinkoArts Launcher 0.4.2**. On an RTX 4060 the game's graphics at Medium give **48.7 frames a second on screen** (40 before), at Low **35.7 real frames**.
+Latest release: **test build 0.22** (2026-12-06) and **LinkoArts Launcher 0.4.3**: the F1 menu in the launcher, the menu in Russian, memory saving. Not started by us before the release. In 0.21 on an RTX 4060 the game's graphics at Medium gave **48.7 frames a second on screen** (40 before), at Low **35.7 real frames**.
 
 ![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
-![build](https://img.shields.io/badge/build-0.21%20test-orange)
-![launcher](https://img.shields.io/badge/launcher-0.4.2-6f42c1)
+![build](https://img.shields.io/badge/build-0.22%20test-orange)
+![launcher](https://img.shields.io/badge/launcher-0.4.3-6f42c1)
 ![gpu](https://img.shields.io/badge/GPU-NVIDIA%20RTX%208%20GB%20·%20AMD%20from%200.21-76b900)
 ![os](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078d4)
 
@@ -78,6 +78,22 @@ At the dock by script, DLSS balanced, no frame generation, builds 0.10-0.17 gave
 
 ## What is new
 
+### 0.22 — 2026-12-06
+
+- **The F1 menu in the launcher (0.4.3):** every F1 row on the Mode tab with what it does; a change
+  on either side is saved in one file. F1's "save and restart", "prepare shaders" and "clear the
+  cache" end the game and the launcher starts it again by itself.
+- **The menu, the panel and the shader window in Russian** when Windows is in Russian.
+- **Memory saving** (`Играть.cmd -Memory ram|all`, Mode tab): unasked graphics pipelines let go and
+  loaded from the library when asked (an idea of the larp line); with `all` textures get 70 % of the
+  card. Off by default.
+- **NVIDIA shader heap button** in the launcher (1 or 2 GB, administrator rights).
+- **Darner of 5-6 December**, 214 changes.
+- **Launcher 0.4.3:** a reference of launch switches (what, how to write, for which hardware).
+
+Released without a game start by us: speed and memory are not measured. The shaders are prepared
+again (cache folder `cache-victory-nvidia-b8`); 0.21 stays one click away on the Changes tab.
+
 ### 0.21 — 2026-12-05
 
 - **Darner of 3-4 December, 172 changes:**
@@ -136,7 +152,8 @@ Every change, with measurements and where its code comes from:
 - Downloads the build and checks it by the SHA-256 GitHub reports. Updates the build and itself.
 - **Mode:**
   - ready-made sets for different hardware, with the one that suits your PC marked;
-  - DLSS, frame generation, the game's graphics (0.4.2), shadows, a frame cap.
+  - DLSS, frame generation, the game's graphics (0.4.2), shadows, a frame cap;
+  - memory saving and every row of the game's F1 menu with what it does (0.4.3).
 - **Controls:** ready layouts and every key on its own, for our build only.
 - **Overview:** a step-by-step guide and answers to common problems, the page file click by click
   among them.
@@ -186,7 +203,7 @@ the release's.
 |---|---|
 | `linkoarts/` | the build's package: the launch table, `.cmd` files, scripts, guides, the list of changes |
 | `crates/`, `apps/`, `xtask/` | the runner's source: Darner with our changes |
-| branch `main` | the latest state: release 0.21 and what comes after it |
+| branch `main` | the latest state: release 0.22 and what comes after it |
 | branch [`darner`](../../tree/darner) | the same; GitHub compiles and tests it on every push |
 | branch [`launcher`](../../tree/launcher) | LinkoArts Launcher's source (a history of its own) |
 | branches `next`, `rc-*` | earlier builds on VIctory-NVIDIA, kept for history |

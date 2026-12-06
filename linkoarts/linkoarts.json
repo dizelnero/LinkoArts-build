@@ -9,7 +9,7 @@
     "series-s",
     "--execute"
   ],
-  "cache": "cache-victory-nvidia-b7",
+  "cache": "cache-victory-nvidia-b8",
   "data": "data-coolfox",
   "nvidia": "nvidia-sdk/Streamline/bin/x64",
   "leave_out": {

@@ -2,10 +2,13 @@
 
 [Русская инструкция](КАК%20ЗАПУСТИТЬ.txt) · [Полное руководство (русский)](README.md)
 
-Test build 0.21 for NVIDIA cards with 8 GB of video memory (AMD and Intel cards get memory settings
-of their own; not checked by us on them). **0.21 adds the game's own graphics settings
-(`Играть.cmd -Detail high|medium|low|potato`, or the Mode tab of LinkoArts Launcher 0.4.2) and Darner
-of 3-4 December.** Prepare the shaders again (new cache folder `cache-victory-nvidia-b7`).
+Test build 0.22 for NVIDIA cards with 8 GB of video memory (AMD and Intel cards get memory settings
+of their own; not checked by us on them). **0.22 brings the F1 menu into the Mode tab of LinkoArts
+Launcher 0.4.3 (F1's restart buttons work through the launcher), the menu in Russian, memory saving
+(`Играть.cmd -Memory ram|all`, off by default) and Darner of 5-6 December.** Released without a game
+start by us; speed not measured. Prepare the shaders again (new cache folder `cache-victory-nvidia-b8`).
+
+0.21 added the game's own graphics settings (`Играть.cmd -Detail high|medium|low|potato`).
 
 **0.18 is build 0.17 where the mouse
 turns the camera without stopping and foxhound 0.8.3's memory work is on** (not measured by us on
@@ -51,7 +54,7 @@ print are in Russian too.
    It takes 2-5 minutes with the processor fully loaded. A normal end is a green line and, above
    it, `25772 shaders in the cache, 213 do not translate` (about two hundred is as it should be).
    **Do it again after 0.15 and earlier builds:** since 0.16 there is another shader translator
-   and a cache folder of its own. Again after every earlier build: 0.21 has a new translator and its own cache folder (`cache-victory-nvidia-b7`). The number of shaders in that line may differ.
+   and a cache folder of its own. Again after every earlier build: 0.22 has a new translator and its own cache folder (`cache-victory-nvidia-b8`). The number of shaders in that line may differ.
 
 3. **Once, optional:** `Скачать DLSS (один раз).cmd` (Download DLSS, once) — about 70 MB of
    libraries from NVIDIA's GitHub. With DLSS the game is 4 frames a second faster; it works

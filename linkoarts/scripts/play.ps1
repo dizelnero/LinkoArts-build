@@ -26,7 +26,7 @@
 # В игре на RTX 4060 с этими настройками: 23-24 кадра/с в лёгких сценах, 16-17 в самых тяжёлых.
 param(
     [string]$Game = "",
-    [string]$Cache = "$env:LOCALAPPDATA\VIctory\cache-victory-nvidia-b7",
+    [string]$Cache = "$env:LOCALAPPDATA\VIctory\cache-victory-nvidia-b8",
     [string]$Data = "$env:LOCALAPPDATA\VIctory\data-coolfox",
     [string]$Log = "$env:TEMP\victory-nvidia.log",
     # DLSS вместо собственного апскейлера игры (нужны файлы NVIDIA: <Скачать DLSS (один раз).cmd>).

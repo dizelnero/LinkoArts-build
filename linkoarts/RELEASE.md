@@ -2,6 +2,34 @@
 
 A test build for NVIDIA cards with 8 GB; from 0.21 AMD and Intel cards get memory settings of their own (not checked by us on those cards).
 
+> **0.22 brings the F1 menu into LinkoArts Launcher 0.4.3, the menu in Russian, a memory saving
+> switch and Darner of 5-6 December.** Prepare the shaders again (new cache folder
+> `cache-victory-nvidia-b8`). **Released without a game start by us:** the runner was built and
+> tested by GitHub, nobody has played this build yet, and its speed is not measured. If it does not
+> start or runs worse, go back to 0.21 (the launcher's Changes tab): its shader cache is left as it is.
+
+### New in 0.22
+
+- **The F1 menu and the launcher are one.** Every row of the F1 menu is on the launcher's Mode tab
+  (0.4.3), page by page, with what it does. A change in F1 is saved where the launcher reads it,
+  and a change in the launcher is what F1 shows at the next start. F1's "save and restart",
+  "prepare shaders" and "clear the cache" buttons end the game and the launcher starts it again
+  itself (preparing or clearing first).
+- **The menu, the panel and the shader window in Russian** when Windows is in Russian
+  (`DARNER_MENU_LANGUAGE=en|ru` chooses by hand).
+- **Memory saving** (Mode tab, or `Играть.cmd -Memory ram|all`): `ram` lets a graphics pipeline
+  the game has not asked for yet go as soon as it is in the pipeline library and loads it from
+  there at the first ask (`DARNER_PIPELINE_RELEASE_UNASKED=1`, the idea is from the larp line,
+  where it saved gigabytes of RAM); `all` also gives textures 70 % of the card and keeps texture
+  quality at high. Off by default: not measured by us.
+- **NVIDIA shader heap** in the launcher: a button sets the driver's heap for the runner to 1 or 2 GB
+  (Windows asks for administrator rights), a fix other 8 GB builds give for crashes after 5-10 minutes.
+- **Darner of 5-6 December, 214 changes:** texture memory and shader translation fixes among them.
+- **Launcher 0.4.3:** Launch options lists every switch worth knowing: what it does, how to write
+  it, which hardware it suits.
+- **Not checked yet:** everything above in a real game (the build has not been started by us before
+  the release), speed, memory use with the saving on.
+
 > **0.21 adds the game's own graphics settings and Darner of 3-4 December.** At the same busy street,
 > "Medium" shows 48.7 frames a second with frame generation instead of 0.20's 40, and "Low" gives
 > 35.7 real frames a second: the first time over 30 on an RTX 4060 in the open world. Prepare the
@@ -198,19 +226,47 @@ build, checks it and starts it, and its Changes tab can go back to the previous 
 By hand:
 
 1. Unpack all of `LinkoArts-build.zip` into the game's folder, next to `Game`.
-2. Once: `Подготовка шейдеров (один раз).cmd` (Prepare shaders). **Needed again after every earlier build, 0.20 too.**
+2. Once: `Подготовка шейдеров (один раз).cmd` (Prepare shaders). **Needed again after every earlier build, 0.21 too.**
 3. Optional, once: `Скачать DLSS (один раз).cmd` (Download DLSS).
 4. `Играть.cmd` (Play).
 
 The English how-to is [linkoarts/HOW-TO-RUN.en.md](https://github.com/linkoovosh/LinkoArts-build/blob/main/linkoarts/HOW-TO-RUN.en.md); the manual inside the archive is in Russian.
 
-The archive contains no game files and no NVIDIA files. The runner `runner\LinkoArts-VI.exe` is built from this repository's source at this tag (Darner `f3840d73d` plus the local changes); the file is not signed.
+The archive contains no game files and no NVIDIA files. The runner `runner\LinkoArts-VI.exe` is built from this repository's source at this tag (Darner `c8258f955` plus the local changes); the file is not signed.
 
 ---
 
 ## Русский
 
 Тестовый билд для видеокарт NVIDIA с 8 ГБ; с 0.21 у карт AMD и Intel свои настройки видеопамяти (на этих картах мы не проверяли).
+
+> **0.22 — меню F1 в LinkoArts Launcher 0.4.3, меню на русском, экономия памяти и Darner от
+> 5–6 декабря.** Шейдеры нужно подготовить заново (новая папка кэша `cache-victory-nvidia-b8`).
+> **Выпущен без запуска игры с нашей стороны:** раннер собран и проверен тестами на GitHub, в этот
+> билд ещё никто не играл, скорость не замерена. Если он не запускается или хуже прежнего, вернитесь
+> на 0.21 (вкладка «Изменения» лаунчера): её кэш шейдеров не трогается.
+
+### Что нового в 0.22
+
+- **Меню F1 и лаунчер — одно.** Все строки меню F1 есть на вкладке «Режим» лаунчера 0.4.3, по
+  страницам, с пояснением, за что отвечает каждая. Изменение в F1 сохраняется туда, откуда его читает
+  лаунчер, а изменение в лаунчере F1 покажет при следующем запуске. Кнопки F1 «сохранить и
+  перезапустить», «подготовить шейдеры» и «очистить кэш» закрывают игру, и лаунчер сам запускает её
+  снова (сначала подготовив шейдеры или очистив кэш).
+- **Меню, панель и окно подготовки шейдеров на русском**, если Windows на русском
+  (`DARNER_MENU_LANGUAGE=en|ru` — выбрать вручную).
+- **Экономия памяти** (вкладка «Режим» или `Играть.cmd -Memory ram|all`): `ram` отпускает графический
+  конвейер, который игра ещё не просила, как только он в библиотеке конвейеров, и загружает его оттуда
+  при первой просьбе (`DARNER_PIPELINE_RELEASE_UNASKED=1`, мысль из ветки larp, где это сберегало
+  гигабайты памяти); `all` вдобавок отдаёт текстурам 70 % видеокарты и держит качество текстур
+  «высокое». По умолчанию выключено: нами не замерено.
+- **Куча шейдеров NVIDIA** в лаунчере: кнопка ставит драйверу для раннера 1 или 2 ГБ (Windows
+  спросит права администратора) — так другие сборки для 8 ГБ лечат вылеты через 5–10 минут.
+- **Darner от 5–6 декабря, 214 правок:** среди них исправления памяти текстур и перевода шейдеров.
+- **Лаунчер 0.4.3:** во вкладке «Параметры запуска» расписан каждый важный параметр: что делает, как
+  писать, какому железу подходит.
+- **Ещё не проверено:** всё перечисленное в настоящей игре (до выпуска мы этот билд не запускали),
+  скорость, память с включённой экономией.
 
 > **0.21 — это настройки графики самой игры и Darner от 3–4 декабря.** На той же оживлённой улице
 > «Среднее» показывает 48,7 кадра в секунду с генерацией вместо 40 у 0.20, а «Низкое» даёт 35,7
@@ -407,10 +463,10 @@ The archive contains no game files and no NVIDIA files. The runner `runner\Linko
 Вручную:
 
 1. Распакуйте `LinkoArts-build.zip` целиком в папку игры, рядом с папкой `Game`.
-2. Один раз: «Подготовка шейдеров (один раз).cmd». **Нужно заново после любого прежнего билда, и после 0.20 тоже.**
+2. Один раз: «Подготовка шейдеров (один раз).cmd». **Нужно заново после любого прежнего билда, и после 0.21 тоже.**
 3. По желанию один раз: «Скачать DLSS (один раз).cmd».
 4. «Играть.cmd».
 
 Подробности — в `README.md` и `КАК ЗАПУСТИТЬ.txt` внутри архива.
 
-В архиве нет файлов игры и файлов NVIDIA. Раннер `runner\LinkoArts-VI.exe` собран из исходников этого репозитория по этому тегу (Darner `f3840d73d` + местные правки); файл не подписан.
+В архиве нет файлов игры и файлов NVIDIA. Раннер `runner\LinkoArts-VI.exe` собран из исходников этого репозитория по этому тегу (Darner `c8258f955` + местные правки); файл не подписан.
