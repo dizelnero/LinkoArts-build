@@ -85,10 +85,10 @@ At the dock by script, DLSS balanced, no frame generation, builds 0.10-0.17 gave
   cache" end the game and the launcher starts it again by itself.
 - **The menu, the panel and the shader window in Russian** when Windows is in Russian.
 - **Memory saving** (`Играть.cmd -Memory ram|all`, Mode tab): unasked graphics pipelines let go and
-  loaded from the library when asked (an idea of the larp line); with `all` textures get 70 % of the
+  loaded from the library when asked; with `all` textures get 70 % of the
   card. Off by default.
 - **NVIDIA shader heap button** in the launcher (1 or 2 GB, administrator rights).
-- **Darner of 5-6 December**, 214 changes.
+- **Base update of 5-6 December**, 214 changes.
 - **Launcher 0.4.3:** a reference of launch switches (what, how to write, for which hardware).
 
 Released without a game start by us: speed and memory are not measured. The shaders are prepared
